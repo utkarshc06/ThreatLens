@@ -84,6 +84,9 @@ def details(r):
     from threatlens.console import evidence
     evidence(r)
     downloads([r], "report")
+    from threatlens.document import controls
+    from threatlens.cases import snapshot
+    controls(snapshot([r], st.session_state.get("exposure"+mode)), "assessment"+mode)
 
 
 def downloads(records, key):
@@ -158,6 +161,14 @@ elif page == "Investigation Cases":
     case_page(st.session_state.case_store, rows, mode, st.session_state.get("exposure"+mode))
 elif page == "Reports":
     st.title("Reports")
+    if "case_store" in st.session_state:
+        from threatlens.document import controls
+        cases = st.session_state.case_store.cases(mode)
+        if cases:
+            selected = cases[st.selectbox("Case package", range(len(cases)),
+                                         format_func=lambda i: cases[i]["title"]+" / "+cases[i]["id"])]
+            controls(selected["evidence"], selected["id"], selected)
+            st.divider()
     st.caption("Current session only. Download reports before refreshing or closing this tab.")
     if rows:
         details(rows[st.selectbox("Record", range(len(rows)),
