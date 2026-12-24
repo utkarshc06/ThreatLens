@@ -4,10 +4,10 @@ from threading import Lock
 
 
 class SessionHistory:
-    """One private in-memory database per Streamlit session."""
+    """One private in-memory database per workspace."""
 
     def __init__(self):
-        # Streamlit may run successive requests on different threads.
+        # The console may run successive requests on different threads.
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._lock = Lock()
         self._db.execute("CREATE TABLE cases (id INTEGER PRIMARY KEY, report TEXT)")
