@@ -72,7 +72,9 @@ def retry_seconds(header, now=None):
 
 
 def limited(seconds):
-    return {"status": "Rate limited", "retry_after_seconds": ceil(seconds)}
+    # Ignore floating-point noise from subtracting monotonic timestamps.
+    remaining = max(1, ceil(round(seconds, 6)))
+    return {"status": "Rate limited", "retry_after_seconds": remaining}
 
 
 def lookup(name, kind, value, *, cache=None):

@@ -69,3 +69,9 @@ def test_concurrent_cooldown(monkeypatch, status):
     assert p.lookup("OTX", "domain", "example.org")["retry_after_seconds"] == 300
     assert p.lookup("OTX", "domain", "example.net")["retry_after_seconds"] == 300
     get.assert_called_once()
+
+
+def test_displayed_delay_ignores_float_noise():
+    assert p.limited(120.00000000001)["retry_after_seconds"] == 120
+    assert p.limited(120.2)["retry_after_seconds"] == 121
+    assert p.limited(0.00000001)["retry_after_seconds"] == 1

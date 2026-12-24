@@ -2,11 +2,11 @@
 
 ## Regression suite
 
-On Windows with Python 3.13.15, `python -m pytest -q` passed **64 tests**. All provider responses used for tests were mocked. The [GitHub Actions workflow](../.github/workflows/tests.yml) repeats the offline suite on Linux.
+On Windows with Python 3.13.15, `python -m pytest -q` passed **65 tests**. All provider responses used for tests were mocked. The [GitHub Actions workflow](../.github/workflows/tests.yml) repeats the offline suite on Linux.
 
 - A mocked three-provider investigation scored 80. A second live session opened with empty history and cache. Switching back to simulation showed no live records. SQLite retained only the latest 200 rows.
 - Tests cover risk thresholds, the 100-point cap, corroboration, missing intelligence, redirects, timeouts, invalid data, missing keys and error statuses.
-- A controlled clock verified a cache hit at 899 seconds, expiry at 900 and recovery after a 120-second 429 cooldown. Additional cases cover HTTP dates, numeric delays, invalid headers and overlapping deadlines on 429 and 503.
+- A controlled clock verified a cache hit at 899 seconds, expiry at 900 and recovery after a 120-second 429 cooldown. Additional cases cover HTTP dates, numeric delays, invalid headers and overlapping deadlines on 429 and 503. A regression test covers floating-point noise in the displayed countdown found by Linux CI.
 - Tests verify simulation labels in CSV and JSON, formula-like cell handling, invalid CSV rejection and no provider calls in demo mode.
 
 ## Browser checks
