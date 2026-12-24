@@ -1,0 +1,5 @@
+[
+  {"timestamp":"2026-01-12T08:10:00Z","destination_ip":"192.0.2.42","hostname":"LAB-08"},
+  {"timestamp":"2026-01-12T08:11:00Z","url":"https://login.example.org/verify","hostname":"LAB-08"},
+  {"timestamp":"2026-01-12T08:12:00Z","file_hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","hostname":"LAB-09"}
+]

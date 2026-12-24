@@ -1,0 +1,5 @@
+timestamp,source_ip,destination_ip,domain,url,file_hash,hostname
+2026-01-12T08:10:00Z,10.2.0.8,192.0.2.42,,,,LAB-08
+2026-01-12T08:13:00Z,10.2.0.8,,EXAMPLE.ORG.,https://example.org/sample,,LAB-08
+2026-01-12T08:15:00Z,10.2.0.9,,,,cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc,LAB-09
+2026-01-12T08:16:00Z,10.2.0.7,198.51.100.6,,,,LAB-07

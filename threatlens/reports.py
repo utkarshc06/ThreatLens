@@ -1,4 +1,5 @@
 import csv
+import re
 import io
 import json
 
@@ -32,6 +33,17 @@ def safe_cell(value):
     return value
 
 
+def defang(value):
+    if isinstance(value, str):
+        return re.sub(r"https?://", lambda m: "hxxps[:]//" if len(m[0]) == 8 else "hxxp[:]//", value, flags=re.I)
+    if isinstance(value, dict):
+        return {defang(k): defang(v) for k,v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [defang(v) for v in value]
+    return value
+
+
 def export(records):
+    records = defang(records)
     frame = pd.json_normalize(records).map(safe_cell)
     return json.dumps(records, indent=2), frame.to_csv(index=False, quoting=csv.QUOTE_ALL)

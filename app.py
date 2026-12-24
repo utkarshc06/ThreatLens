@@ -22,7 +22,7 @@ h1 {font-size:1.9rem!important} h2,h3 {font-size:1.15rem!important} h1,h2,h3 {le
 with st.sidebar:
     st.title("ThreatLens")
     st.caption("SOC   /   INVESTIGATION CONSOLE")
-    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "Reports", "Settings"])
+    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "Internal Exposure Analysis", "Reports", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
     st.caption("v2.0   /   IOC analysis")
@@ -132,6 +132,9 @@ elif page == "Settings":
     for name, env in KEYS.items():
         st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
     st.text("THREATLENS_LIVE=1 enables the live switch for local use.")
+elif page == "Internal Exposure Analysis":
+    from threatlens.workspace import exposure
+    exposure(rows, mode)
 elif page == "Reports":
     st.title("Reports")
     st.caption("Current session only. Download reports before refreshing or closing this tab.")
