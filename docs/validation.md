@@ -1,11 +1,11 @@
 # Validation checklist
 
-## Automated
+## Local validation for v1.0.0 (44 tests, mocked providers)
 
-- [ ] Run python -m pytest -q with Python 3.13.
-- [ ] Check valid and invalid inputs, mixed provider failures, cache hits, scoring, database isolation and exports.
-- [ ] Verify Git excludes .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
-- [ ] Start Streamlit and check /_stcore/health on the local port.
+- [x] Run python -m pytest -q with Python 3.13.
+- [x] Check valid and invalid inputs, mixed provider failures, cache hits, scoring, database isolation and exports.
+- [x] Verify Git excludes .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
+- [x] Start Streamlit and check /_stcore/health on the local port.
 
 ## Manual acceptance
 
