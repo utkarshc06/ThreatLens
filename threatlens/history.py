@@ -12,6 +12,19 @@ class SessionHistory:
         self._lock = Lock()
         self._db.execute("CREATE TABLE cases (id INTEGER PRIMARY KEY, report TEXT)")
 
+        self._db.execute("CREATE TABLE investigations (id TEXT PRIMARY KEY, mode TEXT, data TEXT)")
+
+    def save_case(self, case):
+        with self._lock, self._db:
+            self._db.execute("INSERT OR REPLACE INTO investigations VALUES (?, ?, ?)",
+                             (case["id"], case["mode"], json.dumps(case)))
+
+    def cases(self, mode):
+        with self._lock:
+            rows = self._db.execute("SELECT data FROM investigations WHERE mode=? ORDER BY rowid",
+                                    (mode,))
+            return [json.loads(row[0]) for row in rows]
+
     def save(self, reports):
         with self._lock, self._db:
             self._db.executemany("INSERT INTO cases(report) VALUES (?)",

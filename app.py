@@ -22,7 +22,7 @@ h1 {font-size:1.9rem!important} h2,h3 {font-size:1.15rem!important} h1,h2,h3 {le
 with st.sidebar:
     st.title("ThreatLens")
     st.caption("SOC   /   INVESTIGATION CONSOLE")
-    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "IOC Relationships", "Threat Hunting", "Internal Exposure Analysis", "Reports", "Settings"])
+    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "IOC Relationships", "Threat Hunting", "Internal Exposure Analysis", "Investigation Cases", "Reports", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
     st.caption("v2.0   /   IOC analysis")
@@ -149,6 +149,13 @@ elif page == "Threat Hunting":
 elif page == "Internal Exposure Analysis":
     from threatlens.workspace import exposure
     exposure(rows, mode)
+elif page == "Investigation Cases":
+    from threatlens.cases import case_page
+    if "case_store" not in st.session_state:
+        st.session_state.case_store = SessionHistory()
+    if "notice"+mode in st.session_state:
+        st.success("Saved " + st.session_state.pop("notice"+mode))
+    case_page(st.session_state.case_store, rows, mode, st.session_state.get("exposure"+mode))
 elif page == "Reports":
     st.title("Reports")
     st.caption("Current session only. Download reports before refreshing or closing this tab.")
