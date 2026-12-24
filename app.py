@@ -22,7 +22,7 @@ h1 {font-size:1.9rem!important} h2,h3 {font-size:1.15rem!important} h1,h2,h3 {le
 with st.sidebar:
     st.title("ThreatLens")
     st.caption("SOC   /   INVESTIGATION CONSOLE")
-    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "Threat Hunting", "Internal Exposure Analysis", "Reports", "Settings"])
+    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "IOC Relationships", "Threat Hunting", "Internal Exposure Analysis", "Reports", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
     st.caption("v2.0   /   IOC analysis")
@@ -132,6 +132,13 @@ elif page == "Settings":
     for name, env in KEYS.items():
         st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
     st.text("THREATLENS_LIVE=1 enables the live switch for local use.")
+elif page == "IOC Relationships":
+    from threatlens.workspace import select_record
+    from threatlens.relations import graph, relationships
+    st.title(page)
+    selected = select_record(rows, page, mode)
+    if selected:
+        graph(selected, relationships(selected))
 elif page == "Threat Hunting":
     from threatlens.workspace import hunt, select_record
     from threatlens.exposure import for_ioc
