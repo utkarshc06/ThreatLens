@@ -20,18 +20,19 @@ def test_private_flow(monkeypatch):
     monkeypatch.setattr(providers.requests, "get", get)
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     app.toggle[0].set_value(True).run()
+    app.radio[0].set_value("IOC Investigation").run()
     app.text_input[0].set_value("192.0.2.42")
     app.button[0].click().run()
     assert not app.exception and get.call_count == 3
-    app.radio[0].set_value("History").run()
+    app.radio[0].set_value("Reports").run()
     assert app.metric[0].value == "80 / 100"
     other = AppTest.from_file("../app.py", default_timeout=15).run()
     other.toggle[0].set_value(True).run()
-    other.radio[0].set_value("History").run()
+    other.radio[0].set_value("Reports").run()
     assert not other.exception and not other.metric
     assert not other.session_state["live_cache"]
     assert app.session_state["live_cache"]
     assert app.session_state["live_history"].recent()[0]["score"] == 80
     app.toggle[0].set_value(False).run()
-    app.radio[0].set_value("History").run()
+    app.radio[0].set_value("Reports").run()
     assert not app.exception and not app.metric

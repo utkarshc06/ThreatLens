@@ -19,7 +19,7 @@ def test_offline(monkeypatch):
     assert all("Simulated" in item for item in export([r]))
     app = AppTest.from_file("../app.py", default_timeout=15).run()
     assert app.toggle[0].value is False
-    app.radio[0].set_value("Bulk analysis").run()
+    app.radio[0].set_value("Bulk Analysis").run()
     assert not app.exception
     app.radio[0].set_value("Settings").run()
     assert "private-test-marker" not in str(app.text)

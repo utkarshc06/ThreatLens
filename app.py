@@ -4,6 +4,7 @@ import time
 import plotly.graph_objects as go
 import streamlit as st
 
+from threatlens.console import overview, COLORS
 from threatlens.engine import investigate
 from threatlens.history import SessionHistory
 from threatlens.providers import KEYS
@@ -12,26 +13,26 @@ from threatlens.reports import batch, export
 st.set_page_config(page_title="ThreatLens | Intelligence", layout="wide")
 st.markdown("""
 <style>
-.block-container {max-width:1160px;padding-top:3rem}
+.block-container {max-width:1160px;padding-top:3.5rem}
 [data-testid="stMetric"] {background:#0d1828;border:1px solid #20334a;
 padding:16px;border-radius:12px}
 [data-testid="stMetricValue"] {color:#60edf5}
-h1,h2,h3 {letter-spacing:-.035em}
+h1 {font-size:1.9rem!important} h2,h3 {font-size:1.15rem!important} h1,h2,h3 {letter-spacing:-.035em}
 </style>""", unsafe_allow_html=True)
 with st.sidebar:
     st.title("ThreatLens")
-    st.caption("SOC   /   INTELLIGENCE")
-    page = st.radio("Workspace", ["Investigate", "Bulk analysis", "History", "Settings"])
+    st.caption("SOC   /   INVESTIGATION CONSOLE")
+    page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "Reports", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
-    st.caption("v1.0.0   /   IOC analysis")
+    st.caption("v2.0   /   IOC analysis")
 
 mode = "Live" if live else "Simulated"
 if live:
     if "live_history" not in st.session_state:
         st.session_state.live_history = SessionHistory()
         st.session_state.live_cache = {}
-    st.warning("LIVE   /   Indicators go to configured providers. Export reports before ending this session.")
+    st.warning("LIVE   /   Analyze sends indicators to configured providers. Exclude confidential values and tokenized URLs.")
 else:
     st.info("OFFLINE DEMO   /   Simulated intelligence only. No provider requests.")
 
@@ -54,6 +55,7 @@ def details(r):
     st.code(r["ioc"], language=None)
     cols = st.columns(4)
     cols[0].metric("Threat score", "N/A" if r["score"] is None else str(r["score"]) + " / 100")
+    st.markdown(f"""<style>[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > div:nth-child(2) [data-testid="stMetricValue"] {{color:{COLORS[r["severity"]]}!important}}</style>""", unsafe_allow_html=True)
     cols[1].metric("Severity", r["severity"])
     cols[2].metric("Indicator", r["kind"])
     cols[3].metric("Scored sources", len(r["signals"]))
@@ -122,7 +124,10 @@ def bulk():
                                   format_func=lambda i: rows[i]["ioc"])])
 
 
-if page == "Bulk analysis":
+rows = st.session_state.live_history.recent() if live else st.session_state.get("demo", [])
+if page == "Overview":
+    overview(rows)
+elif page == "Bulk Analysis":
     bulk()
 elif page == "Settings":
     st.title("Settings")
@@ -130,10 +135,9 @@ elif page == "Settings":
     for name, env in KEYS.items():
         st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
     st.text("THREATLENS_LIVE=1 enables the live switch for local use.")
-elif page == "History":
-    st.title("Investigation history")
+elif page == "Reports":
+    st.title("Reports")
     st.caption("Current session only. Download reports before refreshing or closing this tab.")
-    rows = st.session_state.live_history.recent() if live else st.session_state.get("demo", [])
     if rows:
         details(rows[st.selectbox("Record", range(len(rows)),
                 format_func=lambda i: f"{rows[i]['timestamp']} | {rows[i]['ioc']}")])
@@ -148,7 +152,8 @@ else:
         if right.form_submit_button("Analyze", type="primary", use_container_width=True):
             st.session_state.pop(mode, None)
             try:
-                st.session_state[mode] = run([raw])[0]
+                with st.spinner("Reviewing indicator..."):
+                    st.session_state[mode] = run([raw])[0]
             except ValueError:
                 st.error("Invalid indicator. Check the host, hash length or HTTP(S) URL.")
     if mode in st.session_state:
