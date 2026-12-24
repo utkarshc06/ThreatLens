@@ -1,0 +1,5 @@
+streamlit>=1.45,<2
+pandas>=2.2,<3
+requests>=2.32,<3
+plotly>=6,<7
+pytest>=8,<10
