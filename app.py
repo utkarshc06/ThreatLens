@@ -59,6 +59,9 @@ def details(r):
     cols[1].metric("Severity", r["severity"])
     cols[2].metric("Indicator", r["kind"])
     cols[3].metric("Scored sources", len(r["signals"]))
+    st.caption(f"Confidence   {r['confidence']}   /   Coverage   {r['coverage']}   /   Heuristic score, not a probability")
+    if r["conflict"]:
+        st.warning("Conflicting direct evidence. Verify vendor and report timestamps.")
     if r["signals"]:
         st.subheader("Risk by source")
         fig = go.Figure(go.Bar(y=list(r["signals"]), x=list(r["signals"].values()),
@@ -70,6 +73,10 @@ def details(r):
     else:
         st.warning("Insufficient intelligence to assess risk.")
     with st.expander("How scoring works"):
+        for reason in r["reasons"]:
+            st.text(reason)
+        st.json(r["reliability"])
+        st.caption("Age weights: 31-90 days 0.75, older 0.5. Unknown age cannot raise freshness confidence.")
         st.text("VirusTotal: 15 per malicious vote + 5 per suspicious vote (max 80).\n"
                 "AbuseIPDB: confidence percentage. OTX: 5 per pulse (max 30).\n"
                 "Highest + 10 per additional positive source (max 100).\n"

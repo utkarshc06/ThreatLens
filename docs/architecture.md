@@ -16,9 +16,11 @@ Streamlit orchestrates the following modules in threatlens.
 | AbuseIPDB | Abuse confidence from 0 to 100 |
 | OTX | 5 per pulse up to 30 |
 
-Use the largest contribution plus 10 for each additional positive source, capped at 100. For example, five malicious votes and confidence 65 give 75 + 10 = 85. Low spans 0-29, Medium 30-59, High 60-84 and Critical 85-100.
+Each provider aggregate enters once. Individual vendors, reports and repeated investigations do not add points. Known repeated OTX IDs are removed from its count. VT uses the last analysis date and AbuseIPDB the last report date. Apply 1 through 30 days, 0.75 through 90 and 0.5 afterwards, rounded to nearest even. Unknown or future dates retain raw points without freshness credit. Pulse creation is not an IOC observation.
 
-Harmless votes or explicit zero abuse confidence can establish a zero score. Undetected votes alone, zero pulses, unavailable providers and missing records supply no score. With no scored sources the result is Unknown. Signals may overlap. Pulse mentions are contextual and the heuristic is not a calibrated probability. Inspect conflicting evidence manually.
+Take the maximum plus 10 per additional positive source, capped at 100. Low 0-29, Medium 30-59, High 60-84, Critical 85-100. Without usable votes, explicit abuse confidence or positive mentions the verdict is Unknown. Low does not establish safety.
+
+Coverage counts scored sources over supported sources. VT engine votes and community abuse confidence are direct signals. OTX is weaker context. Confidence starts Low with evidence, Unknown without. One fresh direct observation or both direct sources earns Moderate, both fresh earns High. A direct zero against 30 or more limits it to Low. Sources can overlap. These are triage heuristics, not calibrated probabilities.
 
 ## Provider lifecycle
 
