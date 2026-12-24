@@ -4,6 +4,8 @@ import {LayoutDashboard,ScanSearch,Layers,Workflow,Crosshair,MonitorCheck,Folder
 import {start,call,type State,type Detail,type Mode} from './api'
 import {pages,Providers,Panel,Empty} from './common'
 import {Investigation} from './Investigation'
+import {Cases} from './Cases'
+import {Reports} from './Reports'
 import {Bulk,ExposurePage} from './Tables'
 import {Overview} from './Overview'
 import {Button} from '@/components/ui/button'
@@ -11,7 +13,9 @@ import './style.css'
 
 const icons=[LayoutDashboard,ScanSearch,Layers,Workflow,Crosshair,MonitorCheck,FolderOpen,FileText,Settings]
 function App(){
- const [state,set]=useState<State>(),[page,go]=useState(0),[collapsed,collapse]=useState(false)
+ function go(n:number){link(false);request("");navigate(n)}
+ const [state,set]=useState<State>(),[page,navigate]=useState(0),[collapsed,collapse]=useState(false)
+ const [attach,link]=useState(false),[report,request]=useState('')
  const [record,select]=useState<Detail|null>(null),[error,fail]=useState(''),[busy,working]=useState(false)
  const [query,type]=useState(''),[kind,detect]=useState('')
  const search=useRef<HTMLInputElement>(null)
@@ -58,7 +62,8 @@ function App(){
  <div className="content" key={mode}>
  {page===0?<Overview {...props} load={()=>run(async()=>{const s=await call<State>('scenario',mode,{});set(s);select(await call<Detail>('records/'+s.rows[0].id,mode))})}/>:
  page===2?<Bulk p={props}/>:page===5?<ExposurePage p={props}/>:
- [1,3,4].includes(page)?<Investigation key={record?.id} p={props} page={page} attach={()=>go(6)} report={()=>go(7)}/>:
+ [1,3,4].includes(page)?<Investigation key={record?.id} p={props} page={page} attach={()=>{go(6);link(true)}} report={()=>{go(7);request(record?.id||"")}}/>:
+ page===6?<Cases p={props} attach={attach} report={id=>{go(7);request(id)}}/>:page===7?<Reports p={props} initial={report}/>:
  page===8?<><h1>Settings</h1><div className="two"><Panel title="Intelligence mode"><div className="body stack"><b>{live?'Live intelligence':'Offline demo · Simulated intelligence'}</b>
  <p>Only listed training indicators have synthetic evidence. Other inputs return Unknown. Live searches disclose the submitted value to configured providers.</p>
  {state.liveAllowed?<Button onClick={toggle} disabled={busy}>Switch to {live?'offline demo':'live intelligence'}</Button>:<p>Set THREATLENS_LIVE=1 in the server environment and restart to enable live mode.</p>}</div></Panel>
