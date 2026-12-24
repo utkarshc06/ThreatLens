@@ -2,12 +2,12 @@
 
 ## Synthetic exercises
 
-Keep the live toggle off. Analyze samples/scenario.csv, then match samples/security.json using the suggested columns. These are training records, not sightings. The file digest is a placeholder.
+Use Offline demo. Start in a fresh workspace for this exercise. Analyze samples/scenario.csv, then match samples/security.json using the suggested columns. These are training records, not sightings. The file digest is a placeholder.
 
 | Exercise | Observation | Investigation decision |
 | --- | --- | --- |
 | Suspicious IP | LAB-08 recorded 192.0.2.42 as destination | Check egress policy, action and NAT ownership before proposing an IP block. |
-| Phishing triage | LAB-08 recorded hxxps[:]//login.example[.]org/verify | Inspect the host and lexical flags. The simulated low score does not resolve whether credentials were entered. Check mail and sign-in telemetry. |
+| Phishing triage | LAB-08 recorded hxxps[:]//login.example[.]org/verify | Inspect the host and lexical flags. The synthetic verdict does not resolve whether credentials were entered. Check mail and sign-in telemetry. |
 | Malware hash | LAB-09 recorded a synthetic SHA-256 | Look for a matching process event, signer, parent and source path. File presence alone gives no execution evidence. |
 | Exposure | Three rows, three unique indicators, two hosts | Preserve matching fields and time bounds in a case. Validate the mappings before escalation. |
 
@@ -28,11 +28,11 @@ Internal Exposure Analysis accepts up to 1 MiB, 5,000 events and 40 distinct col
 | hostname | Host attribution only, supplied by the log. Does not establish compromise |
 | timestamp | ISO 8601 with an explicit offset or Z. Convert to UTC. Missing or naive times are excluded from bounds |
 
-Only reviewed indicators from the active mode are compared. Event numbers are one-based data row positions. Invalid individual indicator cells do not match. The original event file is never sent for enrichment. Run Match locally again after changing mappings or investigating new values. Clear matched findings removes the active result but preserves snapshots already attached to cases.
+Only reviewed indicators from the active mode are compared. Event numbers are one-based data row positions. Invalid individual indicator cells do not match. The original event file is never sent for enrichment. Run Match locally again after changing mappings or investigating new values. Clear local events removes the active result but preserves snapshots already attached to cases.
 
 ## Interpretation and hunting
 
-Check the source label, confidence, age and conflict flag before using a score. The graph shows a selected indicator and up to twelve neighbors, with the complete edge list underneath. A shared entity, reported redirect, pulse creation or associated IOC observation does not prove an attack sequence. Missing timestamps are not backfilled from lookup time.
+Check the source label, confidence, age and conflict flag before using a score. The graph shows a selected indicator, direct relationships and contextual links from other reviewed records. Select a node or a link in the inspector to navigate. A shared entity, reported redirect, pulse creation or associated IOC observation does not prove an attack sequence. Missing timestamps are not backfilled from lookup time.
 
 SPL assumes index=security. KQL assumes SecurityEvents_CL. Map your normalized fields to the exact logical names above. Apply normalization at ingest, set a time range in the SIEM and validate equality behavior against a known event. Templates encode indicator literals using percent encoding for SPL and Base64 for KQL. Encoding is reversible. No query runs automatically.
 
@@ -42,7 +42,7 @@ Sigma exports are experimental YAML 1.2 in JSON syntax. Map network_connection t
 
 Select New case, give it a title, and attach up to ten reviewed snapshots. Update notes or status by selecting the case ID. Available statuses are Open, Investigating, Escalated and Closed. Closing requires a disposition. Severity and confidence come from the highest scored attached record. Host names come from matched local events. New evidence does not rewrite old snapshots.
 
-Reports offers individual history and saved case packages. PDF includes up to 100 matched fields per snapshot. Full package JSON preserves the complete matched evidence and selected provider fields. Package CSV is an indicator summary. The exposure page also offers a flat hits CSV. Report URLs are defanged. Hunt templates intentionally preserve executable literal semantics. Protect all downloads as sensitive records.
+Reports offers individual history and saved case packages through the selector. Use the page arrows to inspect PDF pages. PDF includes up to 100 matched fields per snapshot. Full package JSON preserves the complete matched evidence and selected provider fields. Package CSV is an indicator summary. The exposure page also offers a flat hits CSV. Report URLs are defanged. Hunt templates intentionally preserve executable literal semantics. Protect all downloads as sensitive records.
 
 ## Source access review
 

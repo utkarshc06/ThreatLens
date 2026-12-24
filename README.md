@@ -1,107 +1,108 @@
-# ThreatLens 2.0
+# ThreatLens 3.0
 
-**Threat Intelligence & SOC Investigation Platform**
+**Local threat intelligence and SOC investigation console**
 
-[![Offline tests](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml)
-[Architecture and scoring](docs/architecture.md) &middot; [Analyst guide](docs/guide.md) &middot; [Security](SECURITY.md) &middot; [Validation](docs/validation.md)
+[![Validation](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml)
+[Analyst guide](docs/guide.md) · [Architecture and scoring](docs/architecture.md) · [Security](SECURITY.md) · [Validation](docs/validation.md)
 
-ThreatLens is a local Streamlit console for investigating IP addresses, domains, URLs and file hashes. Review passive intelligence, check where an indicator appeared in your logs, then preserve the evidence and your decision in a case report.
+Investigate IPs, domains, URLs and file hashes. Trace sourced relationships, match indicators against local events, and document your decision in a case. ThreatLens serves React and its FastAPI endpoints from one loopback address.
 
-**Offline by default.** All screenshots use simulated intelligence and synthetic events. No provider credentials are needed for the walkthrough.
+![ThreatLens overview showing the explicitly loaded synthetic scenario](docs/v3/overview-1440.png)
 
-![Session overview with a severity distribution and triage queue](docs/images/overview.png)
+**Offline by default.** Screenshots show reserved training indicators and synthetic events. An unlisted indicator returns Unknown in demo mode. No keys are needed to try the workflow.
 
-## Run locally
+## Run on Windows
 
-Use Git and Python 3.13. Run from the repository root so Streamlit reads its local configuration.
+Install Python 3.13 with the Windows Python launcher, Node.js 24 with npm and Git. From PowerShell:
 
-```sh
+```powershell
 git clone https://github.com/utkarshc06/ThreatLens.git
 cd ThreatLens
-python -m venv .venv
+.\start.cmd
 ```
 
-Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Use `python3` for environment creation if needed.
+The launcher prepares a Python environment if needed, installs missing frontend dependencies, builds React and runs FastAPI. Open [127.0.0.1:8765](http://127.0.0.1:8765) in your browser. Keep the terminal open. Stop with Ctrl+C. Use the same script on later runs. Initial dependency installation needs network access. If upgrading an existing environment, refresh both sets of dependencies with the manual commands.
+
+## Manual setup
+
+From the repository root, use a Python 3.13 virtual environment. On Windows activate it with `.venv\Scripts\Activate.ps1` instead of the Bash activation command below.
 
 ```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m streamlit run app.py --server.address 127.0.0.1
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m uvicorn threatlens.api:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
-Open [the local console](http://127.0.0.1:8501). Stop with Ctrl+C. On later runs activate the same environment and repeat the Streamlit command.
+After setup, only the final command is needed unless frontend files change. The API enforces the exact loopback host and port. Use a single worker. The temporary v2 fallback remains available via `python -m streamlit run app.py --server.address 127.0.0.1` with a separate session.
 
-## Investigate an alert
+## Walk through a case
 
-1. In **Bulk Analysis**, upload [scenario.csv](samples/scenario.csv) and analyze the three training indicators. **Overview** keeps the latest assessment per indicator. **IOC Investigation** accepts single values, including `unknown.test` for missing evidence.
-2. Open **Internal Exposure Analysis** and upload [security.json](samples/security.json). Check the field mapping and choose **Match locally**. Expect three matching events across two hosts. The log file never enters a provider request.
-3. Select a record in **IOC Relationships** to inspect sourced links or **Threat Hunting** for response guidance, Splunk SPL, Sentinel KQL and supported experimental Sigma rules.
-4. In **Investigation Cases**, attach reviewed indicators and save notes. In **Reports**, select the case and prepare its investigation package. Export before refreshing or closing the tab. Session SQLite databases are in memory.
-5. For all seven formats use [indicators.csv](samples/indicators.csv) with [security.csv](samples/security.csv). See [field mappings and exercises](docs/guide.md).
+1. Choose **Load demo scenario** on Overview. It loads 18 investigations, three local matches on two lab assets and three cases. Charts summarize the current session. The risk and type charts use the latest assessment of each unique IOC.
+2. Open a result or press **/** to focus search. Try `192.0.2.42`, `login.example.org` and `unknown.test`. Inspect vendor evidence, scoring decisions, timeline and recommendations.
+3. Explore **IOC Relationships**. Filter by source, select a node and check its provenance. **Threat Hunting** provides Splunk SPL, KQL and supported Sigma templates. Validate them before use.
+4. In **Bulk Analysis**, upload [indicators.csv](samples/indicators.csv). In **Internal Exposure**, upload [security.csv](samples/security.csv), map fields and choose **Match locally**. Logs never enter an enrichment endpoint.
+5. Choose **Add to case**, attach evidence, save notes and review the PDF in **Reports**. Export before reloading. History, cases and findings are private to the current in-memory workspace. A reload starts a new one.
 
-![Local correlation of synthetic security events](docs/images/exposure.png)
+![IOC relationships with a source filter and selected entity](docs/v3/graph-1440.png)
 
 <details>
-<summary>More screenshots from the local console</summary>
+<summary>Investigation, analysis and reporting screenshots</summary>
 
-![Single indicator assessment](docs/images/investigation.png)
-![Bulk results](docs/images/bulk.png)
-![Relationships](docs/images/relationships.png)
-![Hunting guidance](docs/images/hunting.png)
-![Case management](docs/images/cases.png)
-![Reports](docs/images/reports.png)
+![IOC investigation](docs/v3/investigation-1440.png)
+![Provider evidence and detection engines](docs/v3/evidence-1440.png)
+![Bulk analysis](docs/v3/bulk-1440.png)
+![Threat hunting](docs/v3/hunting-1440.png)
+![Internal exposure](docs/v3/exposure-1440.png)
+![Case editor](docs/v3/cases-1440.png)
+![Report preview](docs/v3/reports-1440.png)
+![Settings](docs/v3/settings-1440.png)
 
 </details>
 
-## Evidence and interpretation
+[All screenshots at 1440×900 and 1920×1080](docs/v3)
 
-| Type | Local or provider evidence when available |
+## Optional live intelligence
+
+**Verification against live APIs requires authorized provider credentials.** Tests use synthetic responses. Set process environment variables before starting the server. [.env.example](.env.example) lists the names. No .env file is loaded automatically.
+
+| Server variable | Purpose |
 | --- | --- |
-| IPv4 and IPv6 | Address scope, ASN, network, ISP, country, report dates and category IDs |
-| HTTP(S) URL | Host, path, lexical cues, vendor verdicts, existing redirect observations |
-| ASCII domain | Registrar, dates, DNS records, certificate summary, related addresses |
-| MD5, SHA-1, SHA-256 | File identity, family labels, vendor results, sandbox verdicts and optional hash associations |
+| `THREATLENS_LIVE=1` | Enable the live switch in Settings |
+| `VT_API_KEY` | Existing VirusTotal reports for all seven supported types |
+| `ABUSEIPDB_API_KEY` | 90-day IP reports |
+| `OTX_API_KEY` | Pulse context for supported IPs, domains and file hashes |
+| `THREATLENS_THREATFOX=1` and `THREATFOX_API_KEY` | Optional authorized MD5 and SHA-256 associations |
 
-Scores are transparent triage heuristics. Confidence, dated evidence, conflicts and source coverage are shown separately. **Unknown** means insufficient scoring evidence. Low risk does not establish safety. An exact match shows a recorded value and does not establish execution or compromise.
-
-## Optional live configuration
-
-**Authenticated verification requires provider credentials.** The automated suite uses fixtures. Set environment variables in the local process before startup. [.env.example](.env.example) is a reference only. The app does not read a local .env file automatically.
-
-| Variable | Purpose |
-| --- | --- |
-| `THREATLENS_LIVE=1` | Show the opt-in Live intelligence switch |
-| `VT_API_KEY` | VirusTotal v3 existing reports |
-| `ABUSEIPDB_API_KEY` | AbuseIPDB v2 IP checks, 90-day window |
-| `OTX_API_KEY` | AlienVault OTX pulse context |
-| `THREATLENS_THREATFOX=1` and `THREATFOX_API_KEY` | Optional authorized ThreatFox MD5 and SHA-256 association searches |
-
-Restart, check **Settings**, then enable the sidebar switch only for approved queries. Review [provider scope and terms](docs/guide.md) first. Submitted indicators can contain confidential information. URL identifiers are reversible. No automatic pivoting, suspicious URL visits, sample downloads or file submissions.
+Settings displays credential presence only. Confirm external disclosure only for approved indicators. URL identifiers are reversible. No suspicious URL visits, sample retrieval or automatic file submissions. Review [provider terms and limits](docs/guide.md).
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-  A[Validated indicators] --> B[Simulation or authorized passive queries]
-  B --> C[Evidence and assessment]
-  C --> D[Relationships and timeline]
-  C --> E[Reviewed indicators]
-  F[Local CSV or JSON events] --> G[Exact matching]
-  E --> G
-  G --> H[Analyst guidance and cases]
-  C --> H
-  H --> I[PDF, JSON and CSV]
+flowchart LR
+  A[React console] --> B[FastAPI on loopback]
+  B --> C[Fixture or authorized provider]
+  C --> D[Evidence and risk assessment]
+  D --> E[Session SQLite]
+  B --> F[Local event matching]
+  E --> F
+  D --> G[Relationships and hunt guidance]
+  E --> H[Case snapshots and original PDF renderer]
+  F --> H
 ```
 
-Streamlit manages session state, SQLite holds private snapshots, Pandas handles tables and flattened exports, Plotly visualizes findings, and ReportLab generates PDFs. [Module boundaries and weights](docs/architecture.md) explain how the assessment is constructed.
+The frontend uses Vite, TypeScript, Tailwind CSS, shadcn/ui, Lucide, Recharts and Cytoscape.js. PDF.js previews the same bytes offered for download. The existing Python assessment, SQLite, provider and ReportLab services remain the source of evidence.
 
-## Testing and limitations
+## Validation and limits
 
-Run `python -m pytest -q` from the activated environment. See [validation results](docs/validation.md) and [privacy controls](SECURITY.md).
+Run `python -m pytest -q` and `npm --prefix frontend run build`. See [validation](docs/validation.md) for browser checks, security findings and limitations.
 
-- Local single-analyst use only. No authentication, durable case repository or background monitoring.
-- Historical reputation series and complete behavioral feeds are outside the configured endpoints. Provider access and data quality vary.
-- Hunt templates require environment-specific validation. No automatic containment or inferred ATT&CK attribution.
+- Single trusted local analyst. No remote authentication or durable case storage.
+- Scores are triage heuristics. Unknown means insufficient evidence. A recorded match alone does not establish compromise.
+- Intelligence depends on endpoint access. Complete behavior feeds and historical reputation series are unavailable. No automatic containment or speculative ATT&CK mapping.
 
 ## License
 
-[MIT License](LICENSE) &copy; 2026 Utkarsh Chavare.
+[MIT License](LICENSE) © 2026 Utkarsh Chavare. The adapted shadcn/ui button retains its [upstream license](frontend/SHADCN-LICENSE).

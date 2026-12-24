@@ -1,12 +1,27 @@
 # Architecture
 
-Streamlit orchestrates the following modules in threatlens.
+## Local console
 
-1. ioc.py validates printable ASCII input up to 2,048 characters. IPs are canonicalized and hashes and domains lowercased. URL paths and queries are preserved. No DNS resolution occurs.
-2. reports.py validates the entire batch before dispatch. Pandas flattens JSON for spreadsheet export.
-3. engine.py selects demo.py by default. Simulation derives stable values from the first SHA-256 digest byte. Live mode calls providers.py sequentially. Only selected fields enter the result.
-4. history.py uses a separate in-memory SQLite database per session. Each write trims live history to the latest 200 reports. The UI keeps simulated records in Streamlit session state.
-5. app.py displays Plotly source bars, evidence, timestamps and download controls.
+React and TypeScript in frontend/src provide an icon sidebar, global search and mode-specific workspaces. Vite builds frontend/dist, served directly by FastAPI on 127.0.0.1:8765. The application needs no running Vite development server. Use one Uvicorn worker. app.py remains the separate legacy fallback.
+
+- main.tsx coordinates local state. Overview.tsx derives metrics from the latest 200 records, deduplicating risk and type counts by indicator. The activity chart groups active UTC hours. The loaded fixture includes historical training timestamps.
+- Investigation.tsx shows source fields, scoring and defensive templates. Graph.tsx uses Cytoscape.js to present direct links, incoming links and related records from the same workspace. Clicking never initiates provider requests. Source labels refer to the underlying evidence. Missing timestamps remain undated.
+- Tables.tsx keeps batch lookups separate from log mapping. Cases.tsx and Reports.tsx use snapshots saved by the Python case engine. Preview.tsx loads PDF.js and renders the original PDF bytes locally.
+- threatlens/api.py enforces origin and size limits and resolves server-side workspace tokens. A session supports independent live and simulation databases. The service retains up to 48 sessions, two hours idle lifetime, 100 cases per mode, ten attached snapshots per case. Reloading the page starts a new workspace. No session token goes in a URL or local storage.
+- demo.py uses an explicit allowlist of reserved training fixtures and a fixed scenario assessment clock. Unlisted indicators have no simulated provider records. Structural URL facts can still be available. Live mode uses the current clock.
+
+## Service routes
+
+All paths below start with /api. The caller sends X-ThreatLens: console, a workspace X-Session token after initialization and X-Mode set to Simulated or Live. Live access requires server opt-in.
+
+| Route | Responsibility |
+| --- | --- |
+| POST /session, GET /state | Start a private workspace and read its dashboard |
+| POST /scenario | Explicitly load the offline exercise once |
+| POST /detect, POST /investigate, GET /records/{id} | Validate, review and inspect a stored indicator |
+| POST /batch | Validate a raw CSV before client-controlled, paced lookups |
+| POST /events, /match, /clear | Parse local events, map fields, correlate or clear data |
+| POST /cases, /export | Persist session snapshots or render reports from server-held records |
 
 ## Risk model
 
@@ -29,7 +44,7 @@ Each dashboard session caches up to 512 successful lookups for 15 minutes. Times
 ## Investigation workflow
 
 - evidence.py extracts local structure and bounded provider fields. assessment.py scores only the eligible base providers. threatfox.py supplies optional unscored associations.
-- exposure.py consumes local records and reviewed values. Its result stores evidence rows and counts, without the complete organizational log. workspace.py manages mappings and renders local findings.
+- exposure.py consumes local records and reviewed values. Its result stores evidence rows and counts, without the complete organizational log. The API holds pending event rows for mapping until cleared or replaced.
 - hunting.py produces guidance and typed templates. relations.py derives sourced edges and dated observations without outbound lookups.
-- history.py stores report JSON in cases(id, report) and case snapshots in investigations(id, mode, data). Separate in-memory connections serve session history and case work. Cases use UUIDs, UTC timestamps, normalized record references, analyst text and matched event snapshots. No migration or automatic opening of earlier disk databases occurs.
+- history.py stores report JSON in cases(id, report) and case snapshots in investigations(id, mode, data). React workspaces use one private connection per mode. The fallback uses separate session stores. Cases use UUIDs, UTC timestamps, normalized record references, analyst text and matched event snapshots. No migration or automatic opening of earlier disk databases occurs.
 - cases.py validates updates and isolates modes. document.py renders the saved evidence into static PDF pages and structured exports. Reports never fetch resources.

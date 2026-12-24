@@ -1,28 +1,40 @@
-# ThreatLens 2.0 validation
+# ThreatLens 3.0 validation
 
-## Local regression
+## Local checks
 
-The Windows Python 3.13.15 environment passed **95 tests** using `python -m pytest -q`. The [GitHub Actions workflow](../.github/workflows/tests.yml) runs the offline suite on Linux. All provider fixtures are synthetic. **Authenticated live API verification requires authorized provider credentials and was not performed.**
+Windows, Python 3.13.15, Node.js 24.22.1 and npm 12.2.1.
 
-| Area | Exercised behavior |
+| Check | Observed result |
 | --- | --- |
-| Inputs | Seven IOC formats, malformed values, CSV bounds, duplicate JSON keys, flat log requirements |
-| Provider safety | Timeouts, redirects disabled, no keys, malformed data, key reflection rejection, unavailable reports, opt-in hash search |
-| Cache and throttling | Controlled expiry at 900 seconds, numeric and HTTP-date Retry-After, overlapping 429 and 503 deadlines |
-| Assessment | Severity boundaries, cap, duplicate pulse IDs, conflict handling, unknown results, age weighting and confidence |
-| Correlation | Exact field matches, canonicalization, UTC conversion, event counts, source-labelled relations and no invented timeline |
-| Privacy | Separate session history and cache, mixed-mode case rejection, offline end-to-end case and PDF with outbound requests blocked |
-| Output | Defanged URL reports, CSV cell guarding, PDF structure, Sigma selection, encoded SPL and KQL templates |
+| Python suite | 100 passed, including the 95 legacy tests |
+| Frontend | Clean npm ci, strict TypeScript check and Vite production build passed |
+| Windows launcher | start.cmd built and served the console. HTTP 200 at 127.0.0.1:8765. Listener verified on loopback only |
+| Microsoft Edge | Nine pages and the empty state exercised at 1440×900 and 1920×1080. All nine also checked for page overflow at 1024 and 390 pixels |
+| Graph and hunting | Source filter, entity selection, zoom, fit, template switching and experimental Sigma download passed |
+| Bulk and matching | Sorted and paginated records, exported four selected critical records, rejected invalid CSV, analyzed scenario.csv, matched three JSON events, verified two LAB-08 hits |
+| Cases and reports | Filtered cases, created a case from an IOC, verified its notes workflow, downloaded a PDF with a valid signature, checked the JSON case title and loaded the preview |
+| Simulation | Loaded 18 indicators, three cases and synthetic exposure. An independent 8.8.8.8 search returned Unknown |
+| PDF preservation | threatlens/document.py unchanged from v2 commit b2a66d3. No byte-for-byte PDF comparison claimed because generation includes timestamps |
 
-## Browser verification
+Tests cover origin and session checks, a missing live confirmation, upload bounds, malformed data, cache expiry, clock-dependent backoff, score thresholds, safe queries, local matching, case isolation and report generation. Real provider calls require authorized credentials and were not performed. SIEM queries and Sigma conversions have not been exercised in a production environment.
 
-Microsoft Edge opened all nine pages against local Streamlit with simulated intelligence. The walkthrough submitted 192.0.2.42, analyzed samples/scenario.csv and mapped samples/security.json. Downloaded findings contained three matching events and three distinct indicators. The automated case workflow verified LAB-08 and LAB-09 as the two host values.
+## Reproduce
 
-The browser saved a case, downloaded its PDF and JSON, verified the PDF signature and checked the saved title and one matching event for the attached record. See [actual screenshots](images/). SIEM execution, Sigma backend conversion and end-to-end live service behavior remain unverified.
+Use the [local setup](../README.md) then stop any running console before the browser test. In the activated Python environment:
 
-## Security checks
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m pytest -q
+python -m pip install playwright
+python tests/browser_v3.py
+```
 
-- Bandit passed on app.py and threatlens/ after the HTTP timeout arguments were made explicit. No checks were suppressed.
-- Dependency compatibility passed for 42 installed packages. Git excluded .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
-- pip-audit identified one outstanding advisory in the local environment. [CVE-2026-137940](https://advisories.gitlab.io/pypi/pillow/CVE-2026-137940/) affects Pillow 13.0.0 ImageMath operations. The audit listed no fixed version. ThreatLens does not process image uploads or call ImageMath. Recheck on dependency updates.
-- This is a local single-analyst tool. Session isolation is not OS-level access control. See [security boundaries](../SECURITY.md).
+The browser check uses an installed Microsoft Edge, starts a temporary local API, explicitly loads the synthetic demo and closes the server afterwards. Two deliberate invalid-input requests should return 422. Screenshots default to .venv/screens. Add --capture only to refresh [the tracked screenshots](v3). The [GitHub workflow](../.github/workflows/tests.yml) builds the frontend and runs Python tests. Edge verification is separate.
+
+## Security and tooling notes
+
+- Bandit passed for app.py and threatlens/. npm audit reported zero known vulnerabilities. Python dependency compatibility passed for 51 installed packages.
+- pip-audit flagged [CVE-2026-137940](https://advisories.gitlab.io/pypi/pillow/CVE-2026-137940/) in Pillow 13.0.0. The scan listed no fixed version. The application does not accept images for ImageMath processing. Recheck before upgrading.
+- The local test client emits a Starlette deprecation warning about httpx. Vite reports a bundle size advisory. The graph and PDF renderer load on demand.
+- This is a single-analyst local workbench. See [security and retention](../SECURITY.md).
