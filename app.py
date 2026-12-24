@@ -74,18 +74,8 @@ def details(r):
                 "AbuseIPDB: confidence percentage. OTX: 5 per pulse (max 30).\n"
                 "Highest + 10 per additional positive source (max 100).\n"
                 "Low 0-29 | Medium 30-59 | High 60-84 | Critical 85-100.")
-    st.subheader("Provider evidence")
-    for col, (name, data) in zip(st.columns(3), r["providers"].items()):
-        with col.container(border=True):
-            st.markdown("**" + name + "**")
-            st.text(data["status"])
-            for field, value in data.items():
-                if field != "status" and value is not None:
-                    label = {"asn": "ASN", "isp": "ISP", "as_owner": "AS owner",
-                             "retry_after_seconds": "Retry after (seconds)"}.get(field)
-                    st.text(f"{label or field.replace('_', ' ').title()}   {value}")
-
-
+    from threatlens.console import evidence
+    evidence(r)
     downloads([r], "report")
 
 

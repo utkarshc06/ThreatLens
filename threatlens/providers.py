@@ -8,6 +8,8 @@ from threading import Lock
 
 import requests
 
+from .evidence import abuse_fields, bounded, otx_fields, vt_fields
+
 KEYS = {"VirusTotal": "VT_API_KEY", "AbuseIPDB": "ABUSEIPDB_API_KEY", "OTX": "OTX_API_KEY"}
 _cache = {}
 _until = {}
@@ -25,7 +27,7 @@ def endpoint(name, kind, value, key):
         if not kind.startswith("IP"):
             return None
         return "https://api.abuseipdb.com/api/v2/check", {"Key": key}, {
-            "ipAddress": value, "maxAgeInDays": 90}
+            "ipAddress": value, "maxAgeInDays": 90, "verbose": "true"}
     if kind == "URL":
         return None
     group = kind if kind in ("IPv4", "IPv6", "domain") else "file"
@@ -43,7 +45,7 @@ def parse(name, body):
     if name == "VirusTotal":
         a = body["data"]["attributes"]
         stats = a.get("last_analysis_stats") or {}
-        fields = {k: a.get(k) for k in ("country", "asn", "as_owner", "reputation")}
+        fields = vt_fields(a)
         votes = {k: count(stats.get(k, 0)) for k in
                  ("malicious", "suspicious", "harmless", "undetected")}
         return {**fields, **votes} if sum(votes.values()) else fields
@@ -52,8 +54,9 @@ def parse(name, body):
         confidence = count(a["abuseConfidenceScore"])
         if confidence > 100:
             raise ValueError
-        return dict(country=a.get("countryCode"), isp=a.get("isp"), confidence=confidence)
-    return dict(pulses=count(body["pulse_info"]["count"]))
+        return dict(country=a.get("countryCode"), isp=a.get("isp"), confidence=confidence, **abuse_fields(a))
+    info = body["pulse_info"]
+    return dict(pulses=count(info["count"]), **otx_fields(info))
 
 
 def retry_seconds(header, now=None):
@@ -107,14 +110,15 @@ def lookup(name, kind, value, *, cache=None):
                 _until[name] = max(_until.get(name, 0), now + seconds)
                 return limited(_until[name] - now)
         if code != 200:
-            return {"status": {401: "Unauthorized", 403: "Forbidden",
+            return {"status": {401: "Unauthorized", 403: "Access denied (check permissions or plan)",
                                404: "No record"}.get(code, f"HTTP {code}")}
         data = {"status": "OK", **parse(name, response.json())}
-        if any(type(v) not in (int, str, type(None)) or key in str(v) for v in data.values()):
+        if key in str(data):
             raise ValueError
+        data = bounded(data)
     except requests.RequestException:
         return {"status": "Request failed"}
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError):
         return {"status": "Invalid response"}
     with _lock:
         if len(cache) >= 512:

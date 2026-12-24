@@ -37,3 +37,37 @@ def overview(rows):
              for r in unique if not levels or r["severity"] in levels]
     st.dataframe(sorted(table, key=lambda r: list(COLORS).index(r["severity"])), hide_index=True)
     st.caption("Open Reports to inspect a record or download the evidence.")
+
+
+def evidence(r):
+    kind = r["kind"]
+    title = {"URL": "URL structure and phishing cues", "domain": "Domain registration and DNS"}
+    st.subheader(title.get(kind, "Network context" if kind.startswith("IP") else "File identity and detections"))
+    st.table([{"Local observation": k.replace("_", " ").title(), "Value": str(v)}
+              for k, v in r["local"].items() if v is not None])
+    if kind == "URL":
+        st.caption("Lexical flags alone do not establish phishing. No page was opened.")
+    st.subheader("Provider evidence")
+    st.caption("Only returned fields are shown. Missing fields are unavailable. Access denial does not prove a premium requirement.")
+    st.dataframe([dict(Source=k, Status=v["status"], Cache="Hit" if v.get("cached") else "-")
+                  for k, v in r["providers"].items()], hide_index=True)
+    for source, data in r["providers"].items():
+        with st.expander(source + " / " + data["status"], expanded=source == "VirusTotal"):
+            flat, nested = [], {}
+            for k, v in data.items():
+                if isinstance(v, (list, dict)):
+                    nested[k] = v
+                elif v is not None and k != "status":
+                    label = {"asn": "ASN", "isp": "ISP", "as_owner": "AS owner"}.get(k, k.replace("_", " ").capitalize())
+                    flat.append({"Field": label, "Value": str(v)})
+            if flat:
+                st.dataframe(flat, hide_index=True)
+            for k, v in nested.items():
+                st.caption(k.replace("_", " ").upper())
+                if isinstance(v, list) and v and all(isinstance(i, dict) for i in v):
+                    st.dataframe([{a: str(b) for a,b in item.items()} for item in v], hide_index=True)
+                else:
+                    st.json(v, expanded=False)
+            if not flat and not nested:
+                st.caption("No additional evidence available.")
+    st.caption("Historical reputation, file network relations and full behavior reports require separate endpoints and are not queried.")
