@@ -25,3 +25,11 @@ Coverage counts scored sources over supported sources. VT engine votes and commu
 ## Provider lifecycle
 
 Each dashboard session caches up to 512 successful lookups for 15 minutes. Timestamps describe the investigation, including any cached evidence. The minimum request interval is 15 seconds for VirusTotal and one second for other sources. HTTP 429 and HTTP 503 with Retry-After trigger a process-wide provider cooldown of at least 60 seconds. Delay-seconds and HTTP dates are supported. Missing or invalid delays on 429 fall back to 60 seconds. Overlapping responses preserve the longest deadline. The displayed delay is measured when the report was created. Requests during cooldown return a status without retry. Batch processing pauses between rows. There is no distributed quota tracking or daily budget enforcement.
+
+## Investigation workflow
+
+- evidence.py extracts local structure and bounded provider fields. assessment.py scores only the eligible base providers. threatfox.py supplies optional unscored associations.
+- exposure.py consumes local records and reviewed values. Its result stores evidence rows and counts, without the complete organizational log. workspace.py manages mappings and renders local findings.
+- hunting.py produces guidance and typed templates. relations.py derives sourced edges and dated observations without outbound lookups.
+- history.py stores report JSON in cases(id, report) and case snapshots in investigations(id, mode, data). Separate in-memory connections serve session history and case work. Cases use UUIDs, UTC timestamps, normalized record references, analyst text and matched event snapshots. No migration or automatic opening of earlier disk databases occurs.
+- cases.py validates updates and isolates modes. document.py renders the saved evidence into static PDF pages and structured exports. Reports never fetch resources.

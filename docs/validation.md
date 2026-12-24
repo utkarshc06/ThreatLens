@@ -1,33 +1,28 @@
-# Local validation
+# ThreatLens 2.0 validation
 
-## Regression suite
+## Local regression
 
-On Windows with Python 3.13.15, `python -m pytest -q` passed **65 tests**. All provider responses used for tests were mocked. The [GitHub Actions workflow](../.github/workflows/tests.yml) repeats the offline suite on Linux.
+The Windows Python 3.13.15 environment passed **95 tests** using `python -m pytest -q`. The [GitHub Actions workflow](../.github/workflows/tests.yml) runs the offline suite on Linux. All provider fixtures are synthetic. **Authenticated live API verification requires authorized provider credentials and was not performed.**
 
-- A mocked three-provider investigation scored 80. A second live session opened with empty history and cache. Switching back to simulation showed no live records. SQLite retained only the latest 200 rows.
-- Tests cover risk thresholds, the 100-point cap, corroboration, missing intelligence, redirects, timeouts, invalid data, missing keys and error statuses.
-- A controlled clock verified a cache hit at 899 seconds, expiry at 900 and recovery after a 120-second 429 cooldown. Additional cases cover HTTP dates, numeric delays, invalid headers and overlapping deadlines on 429 and 503. A regression test covers floating-point noise in the displayed countdown found by Linux CI.
-- Tests verify simulation labels in CSV and JSON, formula-like cell handling, invalid CSV rejection and no provider calls in demo mode.
-
-## Browser checks
-
-Microsoft Edge ran the dashboard locally with live mode disabled. The offline banner appeared and no live switch was available. The [IPv4 investigation](images/investigation.png) scored 52 (Medium). A second browser context opened with empty history.
-
-The [batch screenshot](images/bulk.png) uses [the sample CSV](../samples/indicators.csv). The downloaded batch JSON contained eight simulated rows. The individual report CSV carried the simulation label and had a distinct filename. These severities are synthetic.
-
-| Indicator | Simulated severity |
+| Area | Exercised behavior |
 | --- | --- |
-| IPv4 | Medium |
-| IPv6 | Critical |
-| Domain | Medium |
-| URL | High |
-| MD5 | High |
-| SHA-1 | Medium |
-| SHA-256 | Critical |
-| Domain (unknown.test) | Unknown |
+| Inputs | Seven IOC formats, malformed values, CSV bounds, duplicate JSON keys, flat log requirements |
+| Provider safety | Timeouts, redirects disabled, no keys, malformed data, key reflection rejection, unavailable reports, opt-in hash search |
+| Cache and throttling | Controlled expiry at 900 seconds, numeric and HTTP-date Retry-After, overlapping 429 and 503 deadlines |
+| Assessment | Severity boundaries, cap, duplicate pulse IDs, conflict handling, unknown results, age weighting and confidence |
+| Correlation | Exact field matches, canonicalization, UTC conversion, event counts, source-labelled relations and no invented timeline |
+| Privacy | Separate session history and cache, mixed-mode case rejection, offline end-to-end case and PDF with outbound requests blocked |
+| Output | Defanged URL reports, CSV cell guarding, PDF structure, Sigma selection, encoded SPL and KQL templates |
 
-## Security checks and limitations
+## Browser verification
 
-- Bandit reported no findings in app.py and threatlens/. Dependency compatibility passed for all 41 installed packages. Git ignored .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
-- pip-audit reported one advisory in the installed dependency set. [CVE-2026-137940](https://advisories.gitlab.io/pypi/pillow/CVE-2026-137940/) affects Pillow 13.0.0 ImageMath operations. No fixed version was listed at audit time. ThreatLens processes CSV and text inputs and does not invoke ImageMath. Recheck when updating dependencies.
-- **Live provider verification requires credentials.** No authenticated requests were made. To verify privately, configure the environment variables in the README, opt in to live mode and use an authorized public indicator. Check each provider status and your quota before further queries.
+Microsoft Edge opened all nine pages against local Streamlit with simulated intelligence. The walkthrough submitted 192.0.2.42, analyzed samples/scenario.csv and mapped samples/security.json. Downloaded findings contained three matching events and three distinct indicators. The automated case workflow verified LAB-08 and LAB-09 as the two host values.
+
+The browser saved a case, downloaded its PDF and JSON, verified the PDF signature and checked the saved title and one matching event for the attached record. See [actual screenshots](images/). SIEM execution, Sigma backend conversion and end-to-end live service behavior remain unverified.
+
+## Security checks
+
+- Bandit passed on app.py and threatlens/ after the HTTP timeout arguments were made explicit. No checks were suppressed.
+- Dependency compatibility passed for 42 installed packages. Git excluded .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
+- pip-audit identified one outstanding advisory in the local environment. [CVE-2026-137940](https://advisories.gitlab.io/pypi/pillow/CVE-2026-137940/) affects Pillow 13.0.0 ImageMath operations. The audit listed no fixed version. ThreatLens does not process image uploads or call ImageMath. Recheck on dependency updates.
+- This is a local single-analyst tool. Session isolation is not OS-level access control. See [security boundaries](../SECURITY.md).
