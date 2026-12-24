@@ -1,4 +1,6 @@
 import os
+import time
+from threatlens.reports import batch, export
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -20,7 +22,7 @@ h1,h2,h3 {letter-spacing:-.035em}
 with st.sidebar:
     st.title("ThreatLens")
     st.caption("SOC   /   INTELLIGENCE")
-    page = st.radio("Workspace", ["Investigate", "History", "Settings"])
+    page = st.radio("Workspace", ["Investigate", "Bulk analysis", "History", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
     st.caption("v1.0.0   /   IOC analysis")
@@ -33,7 +35,11 @@ else:
 
 
 def run(values):
-    reports = [investigate(v, lookup if live else simulate, mode) for v in values]
+    reports = []
+    for v in values:
+        if reports and live:
+            time.sleep(15 if os.getenv("VT_API_KEY") else 1)
+        reports.append(investigate(v, lookup if live else simulate, mode))
     if live:
         history(mode, reports)
     else:
@@ -73,7 +79,47 @@ def details(r):
                     st.text(f"{field.replace('_', ' ').title()}   {value}")
 
 
-if page == "Settings":
+    downloads([r], "single")
+
+
+def downloads(records, key):
+    data, table = export(records)
+    for ext, content, mime in [("json", data, "application/json"), ("csv", table, "text/csv")]:
+        st.download_button("Download " + ext.upper(), content, f"threatlens-{mode}.{ext}",
+                           mime, key=key + ext)
+
+
+def bulk():
+    st.title("Bulk analysis")
+    limit = 5 if live else 50
+    st.caption(f"UTF-8 CSV / one column named ioc / up to {limit} rows / 64 KiB")
+    if live:
+        st.warning("Only indicator values are sent. Allow 15 seconds between VirusTotal queries.")
+    upload = st.file_uploader("Choose a CSV", type="csv", key="file" + mode)
+    if upload is None:
+        return
+    try:
+        values = batch(upload.getvalue(), limit)
+    except ValueError:
+        st.error("Invalid CSV, indicator or size. No lookups were started.")
+        return
+    st.text(f"{len(values)} unique indicators")
+    key = "batch" + mode
+    if st.button("Analyze batch", type="primary"):
+        with st.spinner("Collecting evidence..."):
+            st.session_state[key] = run(values)
+    rows = st.session_state.get(key, [])
+    if rows and [r["ioc"] for r in rows] == values:
+        st.dataframe([{k: r[k] for k in ("ioc", "kind", "score", "severity", "mode")} for r in rows],
+                     hide_index=True)
+        downloads(rows, "all")
+        details(rows[st.selectbox("Inspect result", range(len(rows)),
+                                  format_func=lambda i: rows[i]["ioc"])])
+
+
+if page == "Bulk analysis":
+    bulk()
+elif page == "Settings":
     st.title("Settings")
     st.caption("Provider access is managed on the server. Restart after changing environment variables.")
     for name, env in KEYS.items():
@@ -101,3 +147,4 @@ else:
                 st.error("Invalid indicator. Check the host, hash length or HTTP(S) URL.")
     if mode in st.session_state:
         details(st.session_state[mode])
+

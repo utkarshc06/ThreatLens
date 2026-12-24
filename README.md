@@ -10,3 +10,5 @@ Passive adapters use fixed provider hosts, timeouts, 15-minute caching and per-p
 Risk uses the strongest signal plus 10 per additional positive source, capped at 100. Missing evidence stays Unknown.
 
 Run `streamlit run app.py` and try `192.0.2.42` or `unknown.test`.
+
+Upload [sample indicators](samples/indicators.csv) for batch analysis. Export individual records or the full batch.
