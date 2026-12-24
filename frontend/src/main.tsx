@@ -44,9 +44,9 @@ const icons = [
   Settings,
 ];
 function App() {
-  function go(n: number) {
+  function go(n: number, selectedCase = "") {
     link(false);
-    request("");
+    request(selectedCase);
     navigate(n);
   }
   const [state, set] = useState<State>(),
@@ -268,6 +268,40 @@ function App() {
             )}
           </form>
           <button
+            className="sourceStrip"
+            onClick={() => go(8)}
+            aria-label="Provider configuration"
+          >
+            {Object.entries(state.providers).map(([key, v]) => {
+              const status = live
+                ? v
+                : key === "ThreatFox"
+                  ? "Disabled"
+                  : "Simulated";
+              return (
+                <span key={key} title={key + " · " + status}>
+                  <i
+                    style={{
+                      background:
+                        status === "Simulated"
+                          ? "#79adf1"
+                          : status === "Configured"
+                            ? "#43cfb0"
+                            : "#647388",
+                    }}
+                  />
+                  {(
+                    {
+                      VirusTotal: "VT",
+                      AbuseIPDB: "AIP",
+                      ThreatFox: "TF",
+                    } as Record<string, string>
+                  )[key] || key}
+                </span>
+              );
+            })}
+          </button>
+          <button
             className={"mode " + (live ? "live" : "")}
             title="Workspace mode"
             onClick={() => go(8)}
@@ -337,6 +371,7 @@ function App() {
           ) : page === 6 ? (
             <Cases
               p={props}
+              initial={report}
               attach={attach}
               report={(id) => {
                 go(7);

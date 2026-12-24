@@ -1055,3 +1055,24 @@ progress {
     display: none;
   }
 }
+
+.sourceStrip {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #a2b3c8;
+}
+.sourceStrip span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.sourceStrip i {
+  width: 6px;
+  height: 6px;
+}
+@media (max-width: 1350px) {
+  .sourceStrip {
+    display: none;
+  }
+}

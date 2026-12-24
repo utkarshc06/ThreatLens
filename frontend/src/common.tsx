@@ -112,7 +112,7 @@ export const pages = [
 export interface Props {
   state: State;
   record: Detail | null;
-  go: (page: number) => void;
+  go: (page: number, selectedCase?: string) => void;
   open: (id: string, page?: number) => Promise<void>;
   run: (f: () => Promise<void>) => Promise<void>;
   refresh: () => Promise<State>;

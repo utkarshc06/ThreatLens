@@ -8,13 +8,17 @@ const statuses = ["Open", "Investigating", "Escalated", "Closed"];
 export function Cases({
   p,
   attach,
+  initial,
   report,
 }: {
   p: Props;
+  initial: string;
   attach: boolean;
   report: (id: string) => void;
 }) {
-  const [id, pick] = useState(attach ? "" : p.state.cases[0]?.id || "");
+  const [id, pick] = useState(
+    attach ? "" : initial || p.state.cases[0]?.id || "",
+  );
   const [status, filter] = useState(""),
     [saved, mark] = useState(false);
   const cases = p.state.cases.filter((c) => !status || c.status === status);

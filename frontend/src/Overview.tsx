@@ -327,7 +327,12 @@ export function Overview({
           >
             {cases.length ? (
               cases.slice(0, 3).map((c) => (
-                <button className="caseitem" key={c.id} onClick={() => go(6)}>
+                <button
+                  className="caseitem"
+                  key={c.id}
+                  title={stamp(c.updated)}
+                  onClick={() => go(6, c.id)}
+                >
                   <i style={{ background: colors[c.severity] }} />
                   <span>{c.title}</span>
                   <small>{c.status}</small>

@@ -52,10 +52,17 @@ try:
         p.get_by_text("Load demo scenario").wait_for()
 
         shot("empty")
-        click("Load demo scenario")
+        def slow_scenario(route):
+            time.sleep(0.55)
+            route.continue_()
+        p.route("**/api/scenario", slow_scenario)
+        p.get_by_text("Load demo scenario").click()
+        p.get_by_role("status").wait_for()
         p.get_by_text("Recent cases").wait_for()
 
         shot("overview")
+        click("Credential lure on LAB-08")
+        assert p.get_by_label("Case title").input_value()=="Credential lure on LAB-08"
         nav("Settings")
         shot("settings")
 
@@ -69,6 +76,12 @@ try:
         nav("IOC Relationships")
         p.wait_for_selector(".cy canvas")
         shot("graph")
+        box=p.locator(".cy").bounding_box()
+        p.mouse.move(box["x"]+25,box["y"]+25)
+        p.mouse.down()
+        p.mouse.move(box["x"]+60,box["y"]+50,steps=6)
+        p.mouse.up()
+        p.get_by_title("Fit graph",exact=True).click()
         click("URL host")
         click("DNS A")
         assert p.locator(".graphlayout .stack code").first.inner_text() == "192.0.2.42"
