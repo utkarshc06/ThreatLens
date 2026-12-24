@@ -2,6 +2,8 @@ from hashlib import sha256
 
 
 def simulate(name, kind, value):
+    if name == "ThreatFox":
+        return {"status": "Live opt-in only"}
     seed = sha256(value.encode()).digest()[0]
     if (name == "AbuseIPDB" and not kind.startswith("IP")) or (name == "OTX" and kind == "URL"):
         return {"status": "Unsupported"}

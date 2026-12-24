@@ -56,6 +56,20 @@ def relationships(r):
         if pulse.get("id"):
             link("Pulse " + str(pulse["id"]), "Listed in pulse", "OTX", entity="Report")
             event(pulse.get("created"), "Pulse created: " + str(pulse["id"]), "OTX")
+    for match in r["providers"].get("ThreatFox", {}).get("associations", []):
+        target = match.get("ioc")
+        if not isinstance(target, str):
+            continue
+        label = "Hash association"
+        if match.get("ioc_type") == "ip:port":
+            host, _, port = target.rpartition(":")
+            if not port.isdigit():
+                continue
+            target, label = host.strip("[]"), label + " port " + port
+        link(target, label, "ThreatFox")
+        for field in ("first_seen", "last_seen"):
+            value = str(match.get(field)).replace(" UTC", "+00:00")
+            event(value, "Associated IOC " + field + " / " + target, "ThreatFox")
     return dict(edges=edges, timeline=sorted(timeline, key=lambda row: row["time"]))
 
 

@@ -8,15 +8,21 @@ from threading import Lock
 
 import requests
 
+from . import threatfox
 from .evidence import abuse_fields, bounded, otx_fields, vt_fields
 
-KEYS = {"VirusTotal": "VT_API_KEY", "AbuseIPDB": "ABUSEIPDB_API_KEY", "OTX": "OTX_API_KEY"}
+KEYS = {"VirusTotal": "VT_API_KEY", "AbuseIPDB": "ABUSEIPDB_API_KEY", "OTX": "OTX_API_KEY",
+        "ThreatFox": "THREATFOX_API_KEY"}
 _cache = {}
 _until = {}
 _lock = Lock()
 
 
 def endpoint(name, kind, value, key):
+    if name == "ThreatFox":
+        if kind not in ("MD5", "SHA-256"):
+            return None
+        return threatfox.URL, {"Auth-Key": key}, {"query": "search_hash", "hash": value}
     if name == "VirusTotal":
         group = {"domain": "domains", "URL": "urls", "IPv4": "ip_addresses",
                  "IPv6": "ip_addresses"}.get(kind, "files")
@@ -42,6 +48,8 @@ def count(value):
 
 
 def parse(name, body):
+    if name == "ThreatFox":
+        return threatfox.associations(body)
     if name == "VirusTotal":
         a = body["data"]["attributes"]
         stats = a.get("last_analysis_stats") or {}
@@ -83,6 +91,8 @@ def limited(seconds):
 def lookup(name, kind, value, *, cache=None):
     if cache is None:
         cache = _cache
+    if name == "ThreatFox" and not threatfox.enabled():
+        return {"status": "Disabled"}
     key = os.getenv(KEYS[name])
     spec = endpoint(name, kind, value, key)
     if not spec:
@@ -100,8 +110,12 @@ def lookup(name, kind, value, *, cache=None):
             return limited(_until[name] - now)
         _until[name] = now + (15 if name == "VirusTotal" else 1)
     try:
-        response = requests.get(url, headers={**headers, "Accept": "application/json"},
-                                params=params, timeout=(3, 8), allow_redirects=False)
+        options = dict(headers={**headers, "Accept": "application/json"},
+                       timeout=(3, 8), allow_redirects=False)
+        if name == "ThreatFox":
+            response = requests.post(url, json=params, **options)
+        else:
+            response = requests.get(url, params=params, **options)
         code = response.status_code
         if code == 429 or (code == 503 and response.headers.get("Retry-After")):
             seconds = retry_seconds(response.headers.get("Retry-After"))
@@ -120,6 +134,8 @@ def lookup(name, kind, value, *, cache=None):
         return {"status": "Request failed"}
     except (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError):
         return {"status": "Invalid response"}
+    if data["status"] not in ("OK", "Context only"):
+        return data
     with _lock:
         if len(cache) >= 512:
             cache.pop(next(iter(cache)))

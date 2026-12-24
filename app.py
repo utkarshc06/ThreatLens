@@ -134,6 +134,7 @@ elif page == "Settings":
     st.caption("Provider access uses local environment variables. Restart after changing environment variables.")
     for name, env in KEYS.items():
         st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
+    st.text("ThreatFox requires authorized use, THREATLENS_THREATFOX=1 and its key. Hash context only.")
     st.text("THREATLENS_LIVE=1 enables the live switch for local use.")
 elif page == "IOC Relationships":
     from threatlens.workspace import select_record

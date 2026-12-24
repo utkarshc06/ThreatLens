@@ -6,6 +6,7 @@ from threatlens import providers
 
 
 def test_private_flow(monkeypatch):
+    monkeypatch.delenv("THREATLENS_THREATFOX", raising=False)
     monkeypatch.setenv("THREATLENS_LIVE", "1")
     for env in providers.KEYS.values():
         monkeypatch.setenv(env, "fixture-only")
