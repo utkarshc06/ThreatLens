@@ -59,3 +59,30 @@ def exposure(rows, mode):
         if result["matches"]:
             _, table = export([dict(mode=mode, **m) for m in result["matches"]])
             st.download_button("Download hits CSV", table, "hits.csv", "text/csv")
+
+
+def select_record(rows, page, mode):
+    if not rows:
+        st.info("Review an indicator in this mode to begin.")
+        return None
+    return rows[st.selectbox("Investigation", range(len(rows)), key=page+mode,
+                format_func=lambda i: f"{rows[i]['kind']} | {rows[i]['ioc']} | {rows[i]['timestamp']}")]
+
+
+def hunt(r, hits):
+    from .hunting import guidance, templates
+    st.subheader("Analyst assessment")
+    for k, v in guidance(r, hits).items():
+        st.caption(k.upper().replace("_", " "))
+        st.text("\\n".join(v) if isinstance(v, list) else v)
+    st.subheader("Hunt templates")
+    st.warning("Unvalidated templates. Verify field mappings and time range. Encoded values are reversible. Use only approved systems.")
+    st.caption("Normalize source_ip, destination_ip, domain, url and file_hash in index=security or SecurityEvents_CL. Sigma uses its own field names.")
+    tools = templates(r["ioc"])
+    for name, body in tools.items():
+        st.markdown("**" + name + "**")
+        st.code(body, language=None)
+    if "Sigma" in tools:
+        st.download_button("Export experimental Sigma", tools["Sigma"], "indicator.yml", "text/yaml")
+    else:
+        st.caption("No Sigma export for ambiguous hash schemas or wildcard characters.")
