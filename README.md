@@ -12,3 +12,5 @@ Risk uses the strongest signal plus 10 per additional positive source, capped at
 Run `streamlit run app.py` and try `192.0.2.42` or `unknown.test`.
 
 Upload [sample indicators](samples/indicators.csv) for batch analysis. Export individual records or the full batch.
+
+Demo history stays in session memory. Private live history uses SQLite. Run `python -m pytest -q` for offline checks.

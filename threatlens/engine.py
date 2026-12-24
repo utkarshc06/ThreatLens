@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from .ioc import detect
+from .demo import simulate
 from .providers import KEYS, lookup
 
 
@@ -24,9 +25,11 @@ def score(results):
     return dict(score=total, severity=severity, signals=points, bonus=bonus)
 
 
-def investigate(raw, source=lookup, mode="Live"):
+def investigate(raw, *, live=False):
+    source, mode = (lookup, "Live") if live else (simulate, "Simulated")
     kind, value = detect(raw)
     results = {name: source(name, kind, value) for name in KEYS}
     return dict(ioc=value, kind=kind, mode=mode, providers=results,
                 timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 **score(results))
+

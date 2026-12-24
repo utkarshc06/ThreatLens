@@ -5,10 +5,10 @@ from threatlens.reports import batch, export
 import plotly.graph_objects as go
 import streamlit as st
 
-from threatlens.demo import simulate
+
 from threatlens.engine import investigate
 from threatlens.history import history
-from threatlens.providers import KEYS, lookup
+from threatlens.providers import KEYS
 
 st.set_page_config(page_title="ThreatLens | Intelligence", layout="wide")
 st.markdown("""
@@ -39,7 +39,7 @@ def run(values):
     for v in values:
         if reports and live:
             time.sleep(15 if os.getenv("VT_API_KEY") else 1)
-        reports.append(investigate(v, lookup if live else simulate, mode))
+        reports.append(investigate(v, live=live))
     if live:
         history(mode, reports)
     else:
@@ -147,4 +147,5 @@ else:
                 st.error("Invalid indicator. Check the host, hash length or HTTP(S) URL.")
     if mode in st.session_state:
         details(st.session_state[mode])
+
 
