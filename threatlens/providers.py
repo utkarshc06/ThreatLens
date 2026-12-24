@@ -110,12 +110,13 @@ def lookup(name, kind, value, *, cache=None):
             return limited(_until[name] - now)
         _until[name] = now + (15 if name == "VirusTotal" else 1)
     try:
-        options = dict(headers={**headers, "Accept": "application/json"},
-                       timeout=(3, 8), allow_redirects=False)
+        headers = {**headers, "Accept": "application/json"}
         if name == "ThreatFox":
-            response = requests.post(url, json=params, **options)
+            response = requests.post(url, json=params, headers=headers,
+                                     timeout=(3, 8), allow_redirects=False)
         else:
-            response = requests.get(url, params=params, **options)
+            response = requests.get(url, params=params, headers=headers,
+                                    timeout=(3, 8), allow_redirects=False)
         code = response.status_code
         if code == 429 or (code == 503 and response.headers.get("Retry-After")):
             seconds = retry_seconds(response.headers.get("Retry-After"))

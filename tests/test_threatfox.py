@@ -31,6 +31,7 @@ def test_hash_only(client, monkeypatch):
     r = investigate("b"*64, live=True)
     client.assert_called_once()
     assert client.call_args.kwargs["json"] == {"query":"search_hash","hash":"b"*64}
+    assert client.call_args.kwargs["timeout"] == (3, 8)
     assert not client.call_args.kwargs["allow_redirects"]
     assert r["score"] is None
     rel = relationships(r)
