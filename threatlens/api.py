@@ -5,7 +5,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 from threading import Lock
-from typing import Literal
+from .routes import CaseInput, Mapping, Download
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -42,6 +42,7 @@ class Workspace:
         self.cache = {}
         self.findings = None
         self.loaded = False
+        self.events = []
         self.lock = Lock()
 
     def record(self, value):
@@ -208,6 +209,86 @@ def detail(request: Request, rid: str):
     exposure = for_ioc(ws.findings,r["ioc"])
     return dict(**r, **relationships(r), exposure=exposure, guidance=guidance(r, exposure),
                 templates=templates(r["ioc"]))
+
+
+@app.post("/api/batch")
+async def parse_batch(request: Request):
+    ws = workspace(request)
+    return batch(await request.body(), 5 if ws.live else 50)
+
+
+@app.post("/api/events")
+async def parse_logs(request: Request):
+    ws = workspace(request)
+    data = events(await request.body())
+    ws.events = data
+    ws.findings = None
+    return {"total": len(data), "columns": sorted(set().union(*(r.keys() for r in data)))}
+
+
+@app.post("/api/match")
+def match(request: Request, body: Mapping):
+    ws = workspace(request)
+    m = body.mapping
+    columns = set().union(*(r.keys() for r in ws.events))
+    if not set(m).intersection(TYPES) or not set(m).issubset(FIELDS) or not set(m.values()) <= columns:
+        raise ValueError
+    ws.match(ws.events, m)
+    return {"matched":ws.findings["matched"]}
+
+
+@app.post("/api/clear")
+def clear(request: Request):
+    ws = workspace(request)
+    ws.events = []
+    ws.findings = None
+    return {"cleared":True}
+
+
+@app.post("/api/cases")
+def save_case(request: Request, body: CaseInput):
+    ws = workspace(request)
+    with ws.lock:
+        old = ws.case(body.id) if body.id else None
+        if not old and len(ws.cases()) >= 100:
+            raise HTTPException(409,"Session limit of 100 cases reached.")
+        items = list(old["evidence"]) if old else []
+        for item in snapshot(ws.rows(body.ids), ws.findings):
+            if item not in items:
+                items.append(item)
+        try:
+            c = build_case(body.title,items,body.status,body.notes,body.disposition,old)
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        ws.db.save_case(c)
+        return {"id":c["id"]}
+
+
+@app.post("/api/export")
+def download(request: Request, body: Download):
+    ws = workspace(request)
+    fmt = body.format
+    case = None
+    if body.target in ("hits","findings"):
+        if not ws.findings or fmt=="pdf":
+            raise ValueError
+        records = [ws.findings] if body.target=="findings" else [
+            dict(mode=ws.mode,**m) for m in ws.findings["matches"]]
+    else:
+        if body.target=="case":
+            case = ws.case(body.case_id)
+            items = case["evidence"]
+        else:
+            if not body.ids or (len(body.ids)>10 and (body.full or fmt=="pdf")):
+                raise ValueError
+            items = snapshot(ws.rows(body.ids),ws.findings if body.full or fmt=="pdf" else None)
+        if fmt=="pdf":
+            return Response(pdf(dossier(items,case)),media_type="application/pdf")
+        if fmt=="json" and (body.full or case):
+            return JSONResponse(dossier(items,case))
+        records = [i["record"] for i in items]
+    js, csv = export(records)
+    return Response(js if fmt=="json" else csv,media_type="application/json" if fmt=="json" else "text/csv")
 
 
 dist = ROOT/"frontend/dist"
