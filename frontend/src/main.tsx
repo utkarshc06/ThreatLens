@@ -4,6 +4,7 @@ import {LayoutDashboard,ScanSearch,Layers,Workflow,Crosshair,MonitorCheck,Folder
 import {start,call,type State,type Detail,type Mode} from './api'
 import {pages,Providers,Panel,Empty} from './common'
 import {Investigation} from './Investigation'
+import {Bulk,ExposurePage} from './Tables'
 import {Overview} from './Overview'
 import {Button} from '@/components/ui/button'
 import './style.css'
@@ -56,6 +57,7 @@ function App(){
  {error&&<div role="alert" className="notice error"><AlertCircle/>{error}<button onClick={()=>fail('')} aria-label="Dismiss"><X/></button></div>}
  <div className="content" key={mode}>
  {page===0?<Overview {...props} load={()=>run(async()=>{const s=await call<State>('scenario',mode,{});set(s);select(await call<Detail>('records/'+s.rows[0].id,mode))})}/>:
+ page===2?<Bulk p={props}/>:page===5?<ExposurePage p={props}/>:
  [1,3,4].includes(page)?<Investigation key={record?.id} p={props} page={page} attach={()=>go(6)} report={()=>go(7)}/>:
  page===8?<><h1>Settings</h1><div className="two"><Panel title="Intelligence mode"><div className="body stack"><b>{live?'Live intelligence':'Offline demo · Simulated intelligence'}</b>
  <p>Only listed training indicators have synthetic evidence. Other inputs return Unknown. Live searches disclose the submitted value to configured providers.</p>
