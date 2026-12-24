@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from unittest.mock import Mock
 import pytest
 from threatlens import providers as p
@@ -38,5 +39,33 @@ def test_backoff(monkeypatch):
     get = Mock(return_value=Mock(status_code=429, headers={"Retry-After": "120"}))
     monkeypatch.setattr(p.requests, "get", get)
     for _ in range(2):
-        assert p.lookup("OTX", "domain", "example.org") == {"status": "Rate limited"}
+        result = p.lookup("OTX", "domain", "example.org")
+        assert result["status"] == "Rate limited"
+        assert 0 < result["retry_after_seconds"] <= 120
+    get.assert_called_once()
+
+
+@pytest.mark.parametrize("header, expected", [
+    (" 125 ", 125), ("0", 60), (None, 60), ("invalid", 60), ("-1", 60),
+    ("Thu, 24 Dec 2026 12:02:01 GMT", 121),
+    ("Thu, 24 Dec 2026 11:59:00 GMT", 60),
+])
+def test_retry_seconds(header, expected):
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+    assert p.retry_seconds(header, now) == expected
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_concurrent_cooldown(monkeypatch, status):
+    monkeypatch.setattr(p, "time", Mock(monotonic=Mock(return_value=10)))
+
+    def respond(*args, **kwargs):
+        # Another response set a longer deadline while this request was in flight.
+        p._until["OTX"] = 310
+        return Mock(status_code=status, headers={"Retry-After": "90"})
+
+    get = Mock(side_effect=respond)
+    monkeypatch.setattr(p.requests, "get", get)
+    assert p.lookup("OTX", "domain", "example.org")["retry_after_seconds"] == 300
+    assert p.lookup("OTX", "domain", "example.net")["retry_after_seconds"] == 300
     get.assert_called_once()

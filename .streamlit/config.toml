@@ -6,6 +6,7 @@ primaryColor = "#34DFED"
 textColor = "#E6F1FA"
 
 [server]
+address = "127.0.0.1"
 maxUploadSize = 1
 headless = true
 

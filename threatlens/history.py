@@ -1,15 +1,24 @@
 import json
 import sqlite3
-from contextlib import closing
-from pathlib import Path
+from threading import Lock
 
 
-def history(scope, records=(), path="data/history.db"):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY, scope TEXT, report TEXT)")
-        db.executemany("INSERT INTO cases(scope, report) VALUES (?, ?)",
-                       [(scope, json.dumps(r)) for r in records])
-        rows = db.execute("SELECT report FROM cases WHERE scope=? ORDER BY id DESC LIMIT 200",
-                          (scope,))
-        return [json.loads(row[0]) for row in rows]
+class SessionHistory:
+    """One private in-memory database per Streamlit session."""
+
+    def __init__(self):
+        # Streamlit may run successive requests on different threads.
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)
+        self._lock = Lock()
+        self._db.execute("CREATE TABLE cases (id INTEGER PRIMARY KEY, report TEXT)")
+
+    def save(self, reports):
+        with self._lock, self._db:
+            self._db.executemany("INSERT INTO cases(report) VALUES (?)",
+                                 [(json.dumps(r),) for r in reports])
+            self._db.execute("DELETE FROM cases WHERE id <= (SELECT MAX(id) - 200 FROM cases)")
+
+    def recent(self):
+        with self._lock:
+            rows = self._db.execute("SELECT report FROM cases ORDER BY id DESC")
+            return [json.loads(row[0]) for row in rows]

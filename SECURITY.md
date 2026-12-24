@@ -1,11 +1,18 @@
 # Security and privacy
 
-**Use public deployments only for simulation with synthetic inputs.** Streamlit receives inputs and CSV contents on the application server. The app does not forward CSV files or visit indicator URLs. Live queries disclose individual indicators to the providers listed in README. VirusTotal URL identifiers are reversible. Never submit sensitive paths, query tokens, private infrastructure or regulated information.
+Run ThreatLens on a trusted computer. The checked-in Streamlit configuration binds to 127.0.0.1. Keep that binding. Anyone who can access the running tool can consume configured API quotas. Session isolation does not provide user authentication or protection from other processes on your machine.
 
-Live mode assumes a trusted single analyst. There is no built-in authentication or tenant isolation. Anyone with access to a live instance can use its quota and read shared live history. Restrict access and use an encrypted volume. SQLite stores plaintext in data/history.db and retains records until removed. Stop the service before archiving or removing its database. Protect downloaded reports separately.
+## Data handling
 
-Set credentials through the server environment only. Keep real keys out of screenshots, logs, source and tickets. Restart to clear process caches after rotation. Revoke exposed keys immediately. The example file contains blank placeholders. Do not place actual reports or samples under version control.
+- Demo results are simulated and require no provider requests. CSV files are parsed locally. ThreatLens never visits indicator URLs or forwards uploaded files.
+- In live mode, configured providers receive individual supported indicators. VirusTotal URL identifiers are reversible. Exclude secrets, query tokens, private infrastructure and regulated information.
+- Each Streamlit session has separate live results, cached responses and an in-memory SQLite database. A fresh session cannot reopen previous history. Refreshing or closing a tab can end access. Streamlit may retain disconnected sessions temporarily in process memory.
+- Earlier releases stored live records in plaintext at `data/history.db`. This version neither reads nor deletes those files. Review legacy databases and downloaded reports separately under your retention policy.
 
-Outbound GET requests use fixed HTTPS provider hosts, disabled redirects and connect/read timeouts of 3/8 seconds. Provider errors are reduced to status labels. CSV export quotes cells and prefixes formula-like strings. Treat all external text as untrusted and import CSV as text.
+## Credentials and network requests
 
-Report suspected issues privately to the maintainer with sanitized reproduction steps.
+Use local process environment variables. Never put keys in source, screenshots, logs or issues. Revoke exposed keys and restart after rotation. Leave local secrets, databases and reports out of Git.
+
+Requests use fixed HTTPS provider hosts, disabled redirects and connect/read timeouts of 3/8 seconds. Provider errors use status labels. Cooldowns apply across sessions in one process. Review provider terms and remaining quota before live use.
+
+CSV export quotes fields and prefixes formula-like strings. Treat external text as untrusted and import cells as text. Report suspected issues privately to the maintainer with sanitized reproduction steps.

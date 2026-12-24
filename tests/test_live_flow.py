@@ -2,13 +2,10 @@ from unittest.mock import Mock
 
 from streamlit.testing.v1 import AppTest
 
-from threatlens import history, providers
+from threatlens import providers
 
 
-def test_private_flow(tmp_path, monkeypatch):
-    db = tmp_path / "live.db"
-    original = history.history
-    monkeypatch.setattr(history, "history", lambda scope, records=(): original(scope, records, db))
+def test_private_flow(monkeypatch):
     monkeypatch.setenv("THREATLENS_LIVE", "1")
     for env in providers.KEYS.values():
         monkeypatch.setenv(env, "fixture-only")
@@ -26,7 +23,15 @@ def test_private_flow(tmp_path, monkeypatch):
     app.text_input[0].set_value("192.0.2.42")
     app.button[0].click().run()
     assert not app.exception and get.call_count == 3
-    assert original("Live", path=db)[0]["score"] == 80
+    app.radio[0].set_value("History").run()
+    assert app.metric[0].value == "80 / 100"
+    other = AppTest.from_file("../app.py", default_timeout=15).run()
+    other.toggle[0].set_value(True).run()
+    other.radio[0].set_value("History").run()
+    assert not other.exception and not other.metric
+    assert not other.session_state["live_cache"]
+    assert app.session_state["live_cache"]
+    assert app.session_state["live_history"].recent()[0]["score"] == 80
     app.toggle[0].set_value(False).run()
     app.radio[0].set_value("History").run()
     assert not app.exception and not app.metric

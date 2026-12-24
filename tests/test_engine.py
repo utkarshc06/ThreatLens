@@ -1,5 +1,5 @@
 from threatlens.engine import score
-from threatlens.history import history
+from threatlens.history import SessionHistory
 
 
 def test_unknown():
@@ -14,8 +14,12 @@ def test_correlation():
     assert score({"AbuseIPDB": dict(confidence=0)})["severity"] == "Low"
 
 
-def test_storage(tmp_path):
-    path = tmp_path / "cases.db"
+def test_storage():
+    first, second = SessionHistory(), SessionHistory()
     reports = [{"ioc": "example.org"}, {"ioc": "a.test"}]
-    assert history("a", reports, path) == reports[::-1]
-    assert history("b", path=path) == []
+    first.save(reports)
+    assert first.recent() == reports[::-1]
+    assert second.recent() == []
+    first.save([{"ioc": str(i)} for i in range(201)])
+    assert len(first.recent()) == 200
+    assert first.recent()[-1]["ioc"] == "1"

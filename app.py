@@ -1,14 +1,13 @@
 import os
 import time
-from threatlens.reports import batch, export
 
 import plotly.graph_objects as go
 import streamlit as st
 
-
 from threatlens.engine import investigate
-from threatlens.history import history
+from threatlens.history import SessionHistory
 from threatlens.providers import KEYS
+from threatlens.reports import batch, export
 
 st.set_page_config(page_title="ThreatLens | Intelligence", layout="wide")
 st.markdown("""
@@ -29,7 +28,10 @@ with st.sidebar:
 
 mode = "Live" if live else "Simulated"
 if live:
-    st.warning("LIVE   /   Submitted indicators go to configured providers and local history.")
+    if "live_history" not in st.session_state:
+        st.session_state.live_history = SessionHistory()
+        st.session_state.live_cache = {}
+    st.warning("LIVE   /   Indicators go to configured providers. Export reports before ending this session.")
 else:
     st.info("OFFLINE DEMO   /   Simulated intelligence only. No provider requests.")
 
@@ -39,9 +41,9 @@ def run(values):
     for v in values:
         if reports and live:
             time.sleep(15 if os.getenv("VT_API_KEY") else 1)
-        reports.append(investigate(v, live=live))
+        reports.append(investigate(v, live=live, cache=st.session_state.get("live_cache")))
     if live:
-        history(mode, reports)
+        st.session_state.live_history.save(reports)
     else:
         st.session_state.demo = (reports + st.session_state.get("demo", []))[:200]
     return reports
@@ -58,8 +60,9 @@ def details(r):
     if r["signals"]:
         st.subheader("Risk by source")
         fig = go.Figure(go.Bar(y=list(r["signals"]), x=list(r["signals"].values()),
-                               orientation="h", marker_color="#34DFED", texttemplate="%{x}"))
-        fig.update_layout(height=165, margin=dict(t=5, b=5, l=5, r=5), xaxis_range=[0, 100])
+                               orientation="h", marker_color="#34DFED", texttemplate="%{x}",
+                               textposition="outside", textfont_color="#E6F1FA", cliponaxis=False))
+        fig.update_layout(height=165, margin=dict(t=5, b=5, l=5, r=40), xaxis_range=[0, 100])
         st.plotly_chart(fig, config={"displayModeBar": False})
         st.caption(f"Strongest signal + {r['bonus']} corroboration points. Low risk does not establish safety.")
     else:
@@ -76,17 +79,19 @@ def details(r):
             st.text(data["status"])
             for field, value in data.items():
                 if field != "status" and value is not None:
-                    st.text(f"{field.replace('_', ' ').title()}   {value}")
+                    label = {"asn": "ASN", "isp": "ISP", "as_owner": "AS owner",
+                             "retry_after_seconds": "Retry after (seconds)"}.get(field)
+                    st.text(f"{label or field.replace('_', ' ').title()}   {value}")
 
 
-    downloads([r], "single")
+    downloads([r], "report")
 
 
 def downloads(records, key):
     data, table = export(records)
     for ext, content, mime in [("json", data, "application/json"), ("csv", table, "text/csv")]:
-        st.download_button("Download " + ext.upper(), content, f"threatlens-{mode}.{ext}",
-                           mime, key=key + ext)
+        st.download_button(f"Download {key} {ext.upper()}", content,
+                           f"threatlens-{mode.lower()}-{key}.{ext}", mime, key=key + ext)
 
 
 def bulk():
@@ -112,7 +117,7 @@ def bulk():
     if rows and [r["ioc"] for r in rows] == values:
         st.dataframe([{k: r[k] for k in ("ioc", "kind", "score", "severity", "mode")} for r in rows],
                      hide_index=True)
-        downloads(rows, "all")
+        downloads(rows, "batch")
         details(rows[st.selectbox("Inspect result", range(len(rows)),
                                   format_func=lambda i: rows[i]["ioc"])])
 
@@ -121,13 +126,14 @@ if page == "Bulk analysis":
     bulk()
 elif page == "Settings":
     st.title("Settings")
-    st.caption("Provider access is managed on the server. Restart after changing environment variables.")
+    st.caption("Provider access uses local environment variables. Restart after changing environment variables.")
     for name, env in KEYS.items():
         st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
-    st.text("THREATLENS_LIVE=1 enables the live switch on private deployments.")
+    st.text("THREATLENS_LIVE=1 enables the live switch for local use.")
 elif page == "History":
     st.title("Investigation history")
-    rows = history(mode) if live else st.session_state.get("demo", [])
+    st.caption("Current session only. Download reports before refreshing or closing this tab.")
+    rows = st.session_state.live_history.recent() if live else st.session_state.get("demo", [])
     if rows:
         details(rows[st.selectbox("Record", range(len(rows)),
                 format_func=lambda i: f"{rows[i]['timestamp']} | {rows[i]['ioc']}")])
@@ -147,5 +153,3 @@ else:
                 st.error("Invalid indicator. Check the host, hash length or HTTP(S) URL.")
     if mode in st.session_state:
         details(st.session_state[mode])
-
-

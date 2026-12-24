@@ -5,4 +5,4 @@
 4. Build and smoke test Streamlit navigation and investigation.
 5. Add bounded CSV batches, exports and history.
 6. Verify deterministic simulation, failures and security boundaries.
-7. Document architecture, deployment and operations. Run full validation.
+7. Document architecture and local operation. Run full validation.

@@ -25,11 +25,13 @@ def score(results):
     return dict(score=total, severity=severity, signals=points, bonus=bonus)
 
 
-def investigate(raw, *, live=False):
-    source, mode = (lookup, "Live") if live else (simulate, "Simulated")
+def investigate(raw, *, live=False, cache=None):
+    mode = "Live" if live else "Simulated"
     kind, value = detect(raw)
-    results = {name: source(name, kind, value) for name in KEYS}
+    results = {
+        name: lookup(name, kind, value, cache=cache) if live else simulate(name, kind, value)
+        for name in KEYS
+    }
     return dict(ioc=value, kind=kind, mode=mode, providers=results,
                 timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 **score(results))
-

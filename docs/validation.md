@@ -1,14 +1,21 @@
-# Release validation
+# Local validation
 
-The v1.0.0 application was reviewed locally on Windows with Python 3.13.15. The expanded offline suite at 9c2768d passed **55 tests in 2.92 seconds** using `python -m pytest -q`. The original release had 44 tests. [GitHub Actions](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml) tracks subsequent runs.
+## Regression suite
 
-## Local browser checks
+On Windows with Python 3.13.15, `python -m pytest -q` passed **64 tests**. All provider responses used for tests were mocked. The [GitHub Actions workflow](../.github/workflows/tests.yml) repeats the offline suite on Linux.
 
-Microsoft Edge ran the dashboard at 127.0.0.1 with the live flag and API keys unset. The offline banner appeared, the live switch was absent and the simulated IPv4 example scored 52 (Medium). A second browser context opened with empty history.
+- A mocked three-provider investigation scored 80. A second live session opened with empty history and cache. Switching back to simulation showed no live records. SQLite retained only the latest 200 rows.
+- Tests cover risk thresholds, the 100-point cap, corroboration, missing intelligence, redirects, timeouts, invalid data, missing keys and error statuses.
+- A controlled clock verified a cache hit at 899 seconds, expiry at 900 and recovery after a 120-second 429 cooldown. Additional cases cover HTTP dates, numeric delays, invalid headers and overlapping deadlines on 429 and 503.
+- Tests verify simulation labels in CSV and JSON, formula-like cell handling, invalid CSV rejection and no provider calls in demo mode.
 
-The [sample upload](../samples/indicators.csv) produced eight records in the downloaded JSON. Every record carried the Simulated label. These values exercise the UI and do not describe real reputation.
+## Browser checks
 
-| Type | Simulated severity |
+Microsoft Edge ran the dashboard locally with live mode disabled. The offline banner appeared and no live switch was available. The [IPv4 investigation](images/investigation.png) scored 52 (Medium). A second browser context opened with empty history.
+
+The [batch screenshot](images/bulk.png) uses [the sample CSV](../samples/indicators.csv). The downloaded batch JSON contained eight simulated rows. The individual report CSV carried the simulation label and had a distinct filename. These severities are synthetic.
+
+| Indicator | Simulated severity |
 | --- | --- |
 | IPv4 | Medium |
 | IPv6 | Critical |
@@ -19,26 +26,8 @@ The [sample upload](../samples/indicators.csv) produced eight records in the dow
 | SHA-256 | Critical |
 | Domain (unknown.test) | Unknown |
 
-[Investigation screenshot](images/investigation.png) and [bulk screenshot](images/bulk.png) were captured locally. The original release also passed the local Streamlit health check and Git exclusion checks for .env, Streamlit secrets, SQLite and private reports.
+## Security checks and limitations
 
-## Automated checks
-
-- Both export formats preserve the simulation label. The malformed sample is rejected. A network mock fails the demo test on any provider request.
-- Thresholds at 30, 60 and 85, corroboration, the 100-point cap and missing intelligence passed.
-- Mocked provider checks cover missing keys, redirects, timeouts, malformed data, 403, 404 and 429 responses. With a controlled clock the cache hit at 899 seconds, expired at 900 and a 120-second cooldown allowed the next request at 1020.
-- Streamlit tests cover navigation, private mode with mocked providers, SQLite persistence and separation of simulated and live history.
-
-## Review findings
-
-Application behavior is unchanged. Track these limitations before wider use.
-
-- Live mode has no user authentication. SQLite history and provider quotas are shared, and query strings can contain sensitive information. Keep live mode private.
-- Retry-After accepts numeric seconds only. HTTP dates fall back to 60 seconds, which may be too short. Limits apply per process.
-- Batch and single-result download controls share labels and filenames. Check the report scope before saving. The zero-point bar has no visible value in the captured chart. ASN and ISP labels use title case.
-- Validation checks URL hosts and percent escapes but does not enforce every path character rule. A syntactically accepted URL can still be rejected by a provider.
-
-## Outstanding checks
-
-- [ ] Verify authorized provider responses and live history across a server restart on a private instance. No local provider credentials were available.
-- [ ] Authenticate hosting, deploy and confirm public health, navigation, session isolation, exports, simulated labels and absence of live controls. No public URL has been verified.
-- [ ] Review hosting access controls, quotas and data retention before production use.
+- Bandit reported no findings in app.py and threatlens/. Dependency compatibility passed for all 41 installed packages. Git ignored .env, .streamlit/secrets.toml, data/history.db and reports/private.csv.
+- pip-audit reported one advisory in the installed dependency set. [CVE-2026-137940](https://advisories.gitlab.io/pypi/pillow/CVE-2026-137940/) affects Pillow 13.0.0 ImageMath operations. No fixed version was listed at audit time. ThreatLens processes CSV and text inputs and does not invoke ImageMath. Recheck when updating dependencies.
+- **Live provider verification requires credentials.** No authenticated requests were made. To verify privately, configure the environment variables in the README, opt in to live mode and use an authorized public indicator. Check each provider status and your quota before further queries.
