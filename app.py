@@ -1,0 +1,103 @@
+import os
+
+import plotly.graph_objects as go
+import streamlit as st
+
+from threatlens.demo import simulate
+from threatlens.engine import investigate
+from threatlens.history import history
+from threatlens.providers import KEYS, lookup
+
+st.set_page_config(page_title="ThreatLens | Intelligence", layout="wide")
+st.markdown("""
+<style>
+.block-container {max-width:1160px;padding-top:3rem}
+[data-testid="stMetric"] {background:#0d1828;border:1px solid #20334a;
+padding:16px;border-radius:12px}
+[data-testid="stMetricValue"] {color:#60edf5}
+h1,h2,h3 {letter-spacing:-.035em}
+</style>""", unsafe_allow_html=True)
+with st.sidebar:
+    st.title("ThreatLens")
+    st.caption("SOC   /   INTELLIGENCE")
+    page = st.radio("Workspace", ["Investigate", "History", "Settings"])
+    st.divider()
+    live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
+    st.caption("v1.0.0   /   IOC analysis")
+
+mode = "Live" if live else "Simulated"
+if live:
+    st.warning("LIVE   /   Submitted indicators go to configured providers and local history.")
+else:
+    st.info("OFFLINE DEMO   /   Simulated intelligence only. No provider requests.")
+
+
+def run(values):
+    reports = [investigate(v, lookup if live else simulate, mode) for v in values]
+    if live:
+        history(mode, reports)
+    else:
+        st.session_state.demo = (reports + st.session_state.get("demo", []))[:200]
+    return reports
+
+
+def details(r):
+    st.caption(r["mode"].upper() + "   /   " + r["timestamp"])
+    st.code(r["ioc"], language=None)
+    cols = st.columns(4)
+    cols[0].metric("Threat score", "N/A" if r["score"] is None else str(r["score"]) + " / 100")
+    cols[1].metric("Severity", r["severity"])
+    cols[2].metric("Indicator", r["kind"])
+    cols[3].metric("Scored sources", len(r["signals"]))
+    if r["signals"]:
+        st.subheader("Risk by source")
+        fig = go.Figure(go.Bar(y=list(r["signals"]), x=list(r["signals"].values()),
+                               orientation="h", marker_color="#34DFED", texttemplate="%{x}"))
+        fig.update_layout(height=165, margin=dict(t=5, b=5, l=5, r=5), xaxis_range=[0, 100])
+        st.plotly_chart(fig, config={"displayModeBar": False})
+        st.caption(f"Strongest signal + {r['bonus']} corroboration points. Low risk does not establish safety.")
+    else:
+        st.warning("Insufficient intelligence to assess risk.")
+    with st.expander("How scoring works"):
+        st.text("VirusTotal: 15 per malicious vote + 5 per suspicious vote (max 80).\n"
+                "AbuseIPDB: confidence percentage. OTX: 5 per pulse (max 30).\n"
+                "Highest + 10 per additional positive source (max 100).\n"
+                "Low 0-29 | Medium 30-59 | High 60-84 | Critical 85-100.")
+    st.subheader("Provider evidence")
+    for col, (name, data) in zip(st.columns(3), r["providers"].items()):
+        with col.container(border=True):
+            st.markdown("**" + name + "**")
+            st.text(data["status"])
+            for field, value in data.items():
+                if field != "status" and value is not None:
+                    st.text(f"{field.replace('_', ' ').title()}   {value}")
+
+
+if page == "Settings":
+    st.title("Settings")
+    st.caption("Provider access is managed on the server. Restart after changing environment variables.")
+    for name, env in KEYS.items():
+        st.text(f"{name}   /   {env}   /   " + ("Configured" if os.getenv(env) else "Missing"))
+    st.text("THREATLENS_LIVE=1 enables the live switch on private deployments.")
+elif page == "History":
+    st.title("Investigation history")
+    rows = history(mode) if live else st.session_state.get("demo", [])
+    if rows:
+        details(rows[st.selectbox("Record", range(len(rows)),
+                format_func=lambda i: f"{rows[i]['timestamp']} | {rows[i]['ioc']}")])
+    else:
+        st.caption("No investigations in this mode.")
+else:
+    st.title("Investigate an indicator")
+    st.caption("IP address   /   Domain   /   URL   /   File hash")
+    with st.form("query" + mode):
+        left, right = st.columns([5, 1], vertical_alignment="bottom")
+        raw = left.text_input("Indicator", placeholder="Try 192.0.2.42 or unknown.test", max_chars=2048)
+        if right.form_submit_button("Analyze", type="primary", use_container_width=True):
+            st.session_state.pop(mode, None)
+            try:
+                st.session_state[mode] = run([raw])[0]
+            except ValueError:
+                st.error("Invalid indicator. Check the host, hash length or HTTP(S) URL.")
+    if mode in st.session_state:
+        details(st.session_state[mode])
