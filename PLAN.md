@@ -1,14 +1,8 @@
-# ThreatLens 2.0 implementation plan
+# ThreatLens 3.0 architecture audit and release gates
 
-The v1 baseline has seven validated types, fixed-host clients with backoff, deterministic simulation, scoped caches, in-memory SQLite history and export guards. Retain those boundaries and offline regression tests.
-
-1. Replace the single search landing page with a session overview and compact investigation console. Preserve bulk and history.
-2. Expand the scalar provider adapter into bounded structured evidence. Add passive type-specific analysis.
-3. Separate risk from confidence and explain evidence age, weighting, duplicates and disagreements.
-4. Add a local-only log parser and exact correlation against reviewed indicators. Never route log content through lookup.
-5. Use correlated evidence for guidance, defensive searches and constrained Sigma exports.
-6. Build a provenance graph and observation timeline from stored facts.
-7. Extend session SQLite for cases. Build PDF reports from the same evidence snapshot as JSON and CSV.
-8. Evaluate optional sources against access and redistribution constraints. Document, capture the local UI and verify CI.
-
-Each milestone runs the offline suite before a push. No hosting or real investigation data.
+1. Retain the validated Python service modules, in-memory SQLite, provider gates, offline suite and document.pdf renderer. Streamlit couples rendering to session state. Keep app.py as a legacy fallback only.
+2. Use a same-origin loopback FastAPI service with isolated tab workspaces and request limits. Serve a compiled Vite SPA. Build an accessible persistent shell and dashboard from actual workspace summaries.
+3. Replace digest-derived simulation with specific synthetic observations on documentation addresses and example domains. Never assign reputation to an arbitrary value.
+4. Wire investigations, Cytoscape evidence, batch actions and defensive templates to the engine. Use separate local log routes with no enrichment.
+5. Support session case snapshots, PDF preview and exports. Validate the real local app in Edge at both desktop resolutions, inspect screenshots and check narrow layouts.
+6. Publish documentation and verified screenshots. Run Python regression tests, TypeScript production build and GitHub Actions. No hosting.

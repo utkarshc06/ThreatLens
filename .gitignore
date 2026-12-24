@@ -8,3 +8,8 @@ __pycache__/
 *.sqlite*
 data/
 reports/
+
+node_modules/
+dist/
+*.tsbuildinfo
+
