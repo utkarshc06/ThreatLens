@@ -54,7 +54,7 @@ def events(raw):
 
 def canonical(raw):
     raw = raw.strip()
-    if "://" not in raw and raw.endswith("."):
+    if "://" not in raw and raw.endswith(".") and detect(raw[:-1])[0] == "domain":
         raw = raw[:-1]
     kind, value = detect(raw)
     if kind == "URL":
@@ -105,6 +105,7 @@ def summarize(total, matches):
 
 
 def for_ioc(result, value):
-    if result and canonical(value) in result["reviewed"]:
-        return summarize(result["total"], [m for m in result["matches"] if m["ioc"] == canonical(value)[1]])
+    key = canonical(value)
+    if result and key in result["reviewed"]:
+        return summarize(result["total"], [m for m in result["matches"] if (m["kind"], m["ioc"]) == key])
     return None

@@ -70,4 +70,4 @@ def evidence(r):
                     st.json(v, expanded=False)
             if not flat and not nested:
                 st.caption("No additional evidence available.")
-    st.caption("Historical reputation, file network relations and full behavior reports require separate endpoints and are not queried.")
+    st.caption("Historical reputation and full behavior reports are not queried. File network context requires optional ThreatFox access.")

@@ -30,6 +30,11 @@ def exposure(rows, mode):
         st.info("Review indicators first in IOC Investigation or Bulk Analysis.")
         return
     if upload:
+        import hashlib
+        digest = hashlib.sha256(upload.getvalue()).hexdigest()
+        if st.session_state.get(key+"digest") != digest:
+            st.session_state.pop(key, None)
+            st.session_state[key+"digest"] = digest
         try:
             data = events(upload.getvalue())
         except ValueError:
@@ -51,6 +56,9 @@ def exposure(rows, mode):
                 result.update(reviewed=list({canonical(v) for v in values}), mode=mode)
                 st.session_state[key] = result
     if key in st.session_state:
+        if st.button("Clear matched findings"):
+            st.session_state.pop(key)
+            st.rerun()
         st.subheader("Last completed analysis")
         result = st.session_state[key]
         show_hits(result)

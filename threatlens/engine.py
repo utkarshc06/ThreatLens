@@ -1,12 +1,10 @@
 from datetime import datetime, timezone
 
+from .assessment import score
 from .ioc import detect
 from .evidence import local_facts
 from .demo import simulate
 from .providers import KEYS, lookup
-
-
-from .assessment import score
 
 
 def investigate(raw, *, live=False, cache=None):

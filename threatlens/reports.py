@@ -46,4 +46,5 @@ def defang(value):
 def export(records):
     records = defang(records)
     frame = pd.json_normalize(records).map(safe_cell)
+    frame.columns = [safe_cell(c) for c in frame.columns]
     return json.dumps(records, indent=2), frame.to_csv(index=False, quoting=csv.QUOTE_ALL)

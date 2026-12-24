@@ -25,7 +25,7 @@ with st.sidebar:
     page = st.radio("Workspace", ["Overview", "IOC Investigation", "Bulk Analysis", "IOC Relationships", "Threat Hunting", "Internal Exposure Analysis", "Investigation Cases", "Reports", "Settings"])
     st.divider()
     live = os.getenv("THREATLENS_LIVE") == "1" and st.toggle("Live intelligence")
-    st.caption("v2.0   /   IOC analysis")
+    st.caption("v2.0   /   Threat intelligence")
 
 mode = "Live" if live else "Simulated"
 if live:

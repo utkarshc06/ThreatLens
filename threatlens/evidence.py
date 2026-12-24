@@ -48,6 +48,8 @@ def vt_fields(a):
                      "md5 sha1 sha256 magic last_final_url title response_code")
     for name in ("redirection_chain", "names", "tags"):
         if a.get(name):
+            if not isinstance(a[name], list) or not all(isinstance(x, str) for x in a[name]):
+                raise ValueError
             fields[name] = a[name][:30]
     if a.get("last_dns_records"):
         fields["dns"] = [pick(x, "type value ttl priority") for x in a["last_dns_records"][:50]]
@@ -68,6 +70,8 @@ def vt_fields(a):
 
 def abuse_fields(a):
     fields = pick(a, "usageType domain hostnames totalReports numDistinctUsers lastReportedAt isTor isWhitelisted")
+    if a.get("hostnames") is not None and not isinstance(a["hostnames"], list):
+        raise ValueError
     if a.get("reports"):
         fields["reports"] = [pick(x, "reportedAt categories reporterCountryCode")
                              for x in a["reports"][:50]]

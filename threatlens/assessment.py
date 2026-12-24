@@ -64,6 +64,8 @@ def score(results, kind="IPv4", now=None):
     confidence = "Unknown" if not points else "Low"
     if direct and not conflict and (fresh or len(direct) > 1):
         confidence = "High" if fresh >= 2 and len(direct) == 2 else "Moderate"
+    if results.get("ThreatFox", {}).get("status") == "Context only":
+        reasons.append("ThreatFox associations are contextual, excluded from scoring and coverage.")
     if conflict:
         reasons.append("Direct sources disagree. Confidence reduced to Low. Review provider details.")
     if points:
