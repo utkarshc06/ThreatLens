@@ -24,3 +24,9 @@ python -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
 ```
 
 Keep .streamlit/config.toml in the working directory. Verify the offline banner, absence of the live toggle and session isolation before sharing. No external database is required.
+
+### Render Blueprint
+
+[render.yaml](../render.yaml) describes a simulation-only web service. The start command clears the three provider variables and forces THREATLENS_LIVE=0. Keep secrets and Streamlit secrets files off this service. Connect the GitHub repository in Render and select the main branch when creating a Blueprint. Verify the assigned URL against the [acceptance checklist](validation.md) before advertising it.
+
+See the [Render Blueprint reference](https://render.com/docs/blueprint-spec) and [Python version configuration](https://render.com/docs/python-version).

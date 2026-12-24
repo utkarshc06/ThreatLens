@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: threatlens
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: >-
+      env -u VT_API_KEY -u ABUSEIPDB_API_KEY -u OTX_API_KEY THREATLENS_LIVE=0
+      python -m streamlit run app.py --server.address 0.0.0.0 --server.port "$PORT"
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.15"
