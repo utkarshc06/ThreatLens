@@ -1,43 +1,107 @@
-# ThreatLens &mdash; IOC Intelligence & Threat Analysis Platform
+# ThreatLens
 
-Investigate an indicator, compare provider evidence and export a triage report from one Streamlit dashboard. **Starts offline with simulated results.** No credentials required.
+**IOC intelligence and threat analysis for SOC investigations**
 
-## Quick start
+[![Offline tests](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/utkarshc06/ThreatLens/actions/workflows/tests.yml)
+[Architecture](docs/architecture.md) &middot; [Deployment](docs/deployment.md) &middot; [Security](SECURITY.md) &middot; [Validation](docs/validation.md)
 
-Use Python 3.13 from the repository root.
+ThreatLens brings passive reputation checks, provider evidence and exportable investigation records into a single Streamlit dashboard. Submit an IP address, domain, URL or file hash to compare signals and see how each source contributes to the risk score.
 
-```powershell
+> **Demo mode is simulated.** The screenshots below show a local session with synthetic intelligence. The demo runs without API keys. No public deployment URL has been verified.
+
+![ThreatLens showing a simulated IPv4 investigation with risk contributions and provider evidence](docs/images/investigation.png)
+
+## Features
+
+- Detect IPv4, IPv6, ASCII domains, HTTP(S) URLs, MD5, SHA-1 and SHA-256.
+- Compare detection votes, abuse confidence, pulse mentions and available network ownership data.
+- Review provider errors alongside partial results. Missing evidence can produce **Unknown**.
+- Analyze a CSV batch and download nested JSON or flattened CSV reports.
+- Revisit up to 200 recent records from session memory in demo mode or SQLite in live mode.
+
+## Installation and demo
+
+Use Python 3.13. Clone the repository and create a virtual environment.
+
+```sh
+git clone https://github.com/utkarshc06/ThreatLens.git
+cd ThreatLens
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Open http://127.0.0.1:8501. On macOS or Linux use `.venv/bin/python` in place of `.venv\Scripts\python`.
+Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS and Linux.
 
-1. Analyze `192.0.2.42` to inspect simulated votes, network ownership and source scores. Try `unknown.test` for missing evidence.
-2. Upload [indicators.csv](samples/indicators.csv) under **Bulk analysis**. Use UTF-8, a single `ioc` header and at most 64 KiB. The row limit is 50 in demo and 5 in live mode. Invalid rows reject the whole batch. Duplicate normalized values run once.
-3. Download nested JSON or flattened CSV. History shows the latest 200 records per mode. Demo uses session memory and private live mode uses SQLite.
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1
+```
 
-## Coverage
+Open [the local dashboard](http://127.0.0.1:8501). Leave `THREATLENS_LIVE` unset for simulation.
+
+1. Enter `192.0.2.42` under **Investigate**. Expand **How scoring works** and compare the source scores with the evidence cards.
+2. Try `unknown.test` to see how the dashboard handles missing evidence.
+3. Open **Bulk analysis** and upload [indicators.csv](samples/indicators.csv). Inspect a row or download the batch. **History** reopens individual investigations.
+
+Use a UTF-8 CSV with one column named `ioc`. The limit is 64 KiB and 50 data rows in demo mode or 5 in live mode. One invalid row rejects the batch. Normalized duplicates run once.
+
+<details>
+<summary>Screenshot of simulated bulk analysis</summary>
+
+![Batch results for all seven indicator types with report downloads](docs/images/bulk.png)
+
+</details>
+
+## Provider coverage and API configuration
 
 | Indicator | VirusTotal | AbuseIPDB | AlienVault OTX |
 | --- | --- | --- | --- |
-| IPv4, IPv6 | Report | 90-day check | Pulse count |
-| ASCII domain | Report | - | Pulse count |
-| HTTP(S) URL | Existing report | - | - |
-| MD5, SHA-1, SHA-256 | Report | - | Pulse count |
+| IPv4 and IPv6 | IP report | 90-day check | Pulse count |
+| Domain | Domain report | &mdash; | Pulse count |
+| HTTP(S) URL | Existing URL report | &mdash; | &mdash; |
+| MD5, SHA-1 and SHA-256 | File report | &mdash; | Pulse count |
 
-Country, ASN, owner, ISP and reputation appear when available. No scanning or sample submission. **Low does not establish safety.** Unknown indicates insufficient evidence. See [scoring and architecture](docs/architecture.md).
+Provider adapters have been tested with mocked responses. Authenticated live results have not been verified. Country, ASN, owner, ISP and reputation depend on provider coverage.
 
-## Operations
+For a private instance, configure process environment variables before startup. The [environment template](.env.example) lists the names. The app does not load a local .env file automatically.
 
-- [Deployment and API configuration](docs/deployment.md)
-- [Security and privacy boundaries](SECURITY.md)
-- [Validation checklist](docs/validation.md)
-- [Development plan](PLAN.md) and [contributor guidance](AGENTS.md)
+| Environment variable | Purpose |
+| --- | --- |
+| `VT_API_KEY` | VirusTotal v3 |
+| `ABUSEIPDB_API_KEY` | AbuseIPDB v2 |
+| `OTX_API_KEY` | AlienVault OTX v1 |
+| `THREATLENS_LIVE` | Set to `1` to expose the opt-in **Live intelligence** switch |
 
-Run `python -m pytest -q` in the activated environment. Tests use local fixtures and mocked providers.
+Restart the process and check **Settings** for key availability. Providers without credentials are skipped. Review [deployment guidance](docs/deployment.md) before enabling live access.
 
-## Resume summary
+## Architecture
 
-Built a Python and Streamlit IOC investigation platform integrating three passive intelligence sources, explainable risk scoring, SQLite history, bounded CSV analysis and JSON/CSV reporting. Implemented offline simulation, provider cooldowns and automated regression tests with Pytest.
+```mermaid
+flowchart LR
+    UI[Streamlit] --> V[Validate and normalize]
+    V --> D[Offline simulation]
+    V --> P[Private provider lookups]
+    D --> S[Correlate and score]
+    P --> S
+    S --> R[Dashboard and exports]
+    S --> H[Session history or SQLite]
+```
+
+The highest provider score sets the baseline. Each additional positive source adds 10 points, up to 100. For example, a baseline of 75 and one corroborating source yield 85, classified as Critical. The score is a triage heuristic. **Low does not establish safety.** See the [signal weights, thresholds and cache policy](docs/architecture.md).
+
+## Security
+
+Keep public instances in simulation mode with all provider keys and the live flag unset. Use synthetic inputs. The application server receives uploaded CSVs. Private live mode sends individual indicators to configured providers, including reversible URL identifiers. ThreatLens does not visit submitted URLs or submit files for scanning.
+
+Live history is shared by users of the same instance and stored in plaintext. Restrict access to a trusted analyst. See [security and privacy boundaries](SECURITY.md).
+
+## Testing
+
+```sh
+python -m pytest -q
+```
+
+The offline suite exercises validation, provider responses, scoring, history, exports and Streamlit workflows. See [validation results](docs/validation.md), [development plan](PLAN.md) and [contributor guidance](AGENTS.md).
+
+## License
+
+No license file is included. Contact the repository owner for permission to reuse or redistribute the code.
