@@ -207,7 +207,18 @@ def detail(request: Request, rid: str):
     ws = workspace(request)
     r = ws.rows([rid])[0]
     exposure = for_ioc(ws.findings,r["ioc"])
-    return dict(**r, **relationships(r), exposure=exposure, guidance=guidance(r, exposure),
+    relations = relationships(r)
+    neighbors = list(relations["edges"])
+    roots = {e["target"] for e in neighbors} | {r["ioc"]}
+    seen = {r["ioc"]}
+    for other in ws.db.recent():
+        if other["ioc"] in seen:
+            continue
+        seen.add(other["ioc"])
+        for edge in relationships(other)["edges"]:
+            if edge["origin"] in roots or edge["target"] == r["ioc"]:
+                neighbors.append(dict(**edge, originKind=other["kind"]))
+    return dict(**r, **relations, neighbors=neighbors, exposure=exposure, guidance=guidance(r, exposure),
                 templates=templates(r["ioc"]))
 
 

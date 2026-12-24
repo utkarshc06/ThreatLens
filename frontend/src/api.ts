@@ -4,11 +4,11 @@ export interface Case {id:string;title:string;indicators:string[];hosts:string[]
 export interface Hit {event:number;field:string;column:string;ioc:string;kind:string;observed:string;host:string;time:string|null}
 export interface Exposure {total:number;matched:number;unique:number;hosts:string[];first:string|null;last:string|null;matches:Hit[]}
 export interface State {mode:Mode;loaded:boolean;liveAllowed:boolean;providers:Record<string,string>;rows:Row[];cases:Case[];exposure:Exposure|null}
-export interface Edge {origin:string;target:string;kind:string;relationship:string;source:string;time:string|null}
+export interface Edge {originKind?:string;origin:string;target:string;kind:string;relationship:string;source:string;time:string|null}
 export interface Detail extends Row {
   providers:Record<string,Record<string,unknown>&{status:string}>;
   local:Record<string,unknown>;signals:Record<string,number>;reasons:string[];bonus:number;conflict:boolean;
-  timeline:{time:string;observation:string;source:string}[];edges:Edge[];templates:Record<string,string>;
+  timeline:{time:string;observation:string;source:string}[];edges:Edge[];neighbors?:Edge[];templates:Record<string,string>;
   guidance:Record<string,string|string[]>&{summary:string};exposure:Exposure|null;freshness:Record<string,string>
 }
 let token=''
